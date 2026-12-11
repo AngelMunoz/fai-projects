@@ -1,0 +1,9 @@
+# Fai generated state and personal overrides
+.fai/
+fai.local.toml
+fai.local.lock
+target/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

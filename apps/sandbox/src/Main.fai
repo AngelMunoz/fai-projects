@@ -1,0 +1,6 @@
+module Main
+
+import core.Core
+
+public main : Runtime -> Unit / { Console }
+let main runtime = runtime.console.writeLine (Core.greet "fai-projects")

@@ -1,0 +1,19 @@
+module CoreTests
+
+let trimsWhitespace _ = Expect.equal identity "Hello, Fai!" (Core.greet "  Fai  ")
+
+let fallsBackOnBlank _ = Expect.equal identity "Hello, Fai!" (Core.greet "   ")
+
+let includesGreetingPrefix name =
+  let result = Core.greet name
+  Expect.all [
+    Expect.equal identity "Hello, " (String.take 7 result),
+    Expect.isTrue "greeting contains !" (String.contains result "!")
+  ]
+
+tests : Test.Suite Test.Context { }
+let tests = Test.describe "Core" [
+  Test.test "trims surrounding whitespace" trimsWhitespace,
+  Test.test "falls back to Fai on blank input" fallsBackOnBlank,
+  Test.property "always starts with Hello, and contains !" Test.string includesGreetingPrefix
+]

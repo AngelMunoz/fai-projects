@@ -1,0 +1,11 @@
+module Core
+
+/// Format a greeting for `name`, falling back to `"Fai"` when blank.
+public greet : String -> String
+let greet name =
+  let trimmed = String.trim name
+  let target = if trimmed = "" then "Fai" else trimmed
+  "Hello, " ++ target ++ "!"
+example: greet "world" = "Hello, world!"
+example: greet "   " = "Hello, Fai!"
+forall name: String.take 7 (greet name) = "Hello, "
