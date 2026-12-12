@@ -270,13 +270,7 @@ let readCachedIndexWith host config _ =
 
 removeCurrentSymlink : { fs : FileSystem | _ } -> Capabilities.Config -> Result Unit Domain.Error / { FileSystem }
 let removeCurrentSymlink host config =
-  match host.fs.linkMetadata config.currentLink with
-  | Ok meta ->
-    if meta.kind = FileSystem.SymbolicLink then
-      host.fs.removeDirectory config.currentLink |> Results.mapError storageError
-    else
-      Ok ()
-  | Err _ -> Ok ()
+  Platform.removeDirectoryLink host config.os config.currentLink |> Results.mapError Domain.StorageError
 
 unlinkCurrentIfMatches : { fs : FileSystem | _ } -> Capabilities.Config -> String -> Result Unit Domain.Error / { FileSystem }
 let unlinkCurrentIfMatches host config version =

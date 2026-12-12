@@ -252,8 +252,10 @@ let fsStoreLifecycle ctx =
   let _ = createFakeVersion ctx.runtime.fs hostOs versionsDir "v22.14.0"
   let listed = store.listInstalled ()
   let activated = store.activate "v22.14.0"
-  let activeAfterUse = store.activeVersion ()
-  let removed = store.removeVersion "v22.14.0"
+  let activeAfterFirst = store.activeVersion ()
+  let switched = store.activate "v20.18.3"
+  let activeAfterSwitch = store.activeVersion ()
+  let removed = store.removeVersion "v20.18.3"
   let listedAfterRemove = store.listInstalled ()
   let activeAfterRemove = store.activeVersion ()
   Expect.all [
@@ -264,9 +266,13 @@ let fsStoreLifecycle ctx =
     Expect.isTrue "activate succeeds on real directory" (match activated with
     | Ok _ -> true
     | Err _ -> false),
-    Expect.isTrue "activeVersion returns unquoted active version" (activeAfterUse = Ok (Some "v22.14.0")),
+    Expect.isTrue "activeVersion returns unquoted active version" (activeAfterFirst = Ok (Some "v22.14.0")),
+    Expect.isTrue "activate replaces existing directory link" (match switched with
+    | Ok _ -> true
+    | Err _ -> false),
+    Expect.isTrue "activeVersion reflects switched version" (activeAfterSwitch = Ok (Some "v20.18.3")),
     Expect.isTrue "removeVersion removes active version cleanly" (removed = Ok ()),
-    Expect.isTrue "listInstalled reflects removal" (listedAfterRemove = Ok ["v20.18.3"]),
+    Expect.isTrue "listInstalled reflects removal" (listedAfterRemove = Ok ["v22.14.0"]),
     Expect.isTrue "activeVersion clears after removing active version" (activeAfterRemove = Ok None)
   ]
 

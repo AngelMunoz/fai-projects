@@ -335,23 +335,32 @@ let createDirectoryLink env runner os target link =
           Results.ignore (runner.run "cmd" ["/c", "mklink", "/J", linkText, targetText]))
     | _ -> Err (FileSystem.errorToString error)
 
+/// Remove an existing directory link at `link`.
+/// Windows removes directory symlinks and junctions via `removeDirectory`;
+/// POSIX systems unlink them via `removeFile`.
+/// Returns `Ok ()` when `link` is absent, and refuses to delete a real file or directory.
+public removeDirectoryLink : { fs : FileSystem | _ } -> Os -> Path -> Result Unit String / { FileSystem }
+let removeDirectoryLink env os link =
+  match env.fs.linkMetadata link with
+  | Err error ->
+    if error.kind = FileSystem.NotFound then Ok () else Err (FileSystem.errorToString error)
+  | Ok metadata ->
+    if metadata.kind = FileSystem.SymbolicLink then
+      let removed =
+        match os with
+        | Windows -> env.fs.removeDirectory link
+        | _ -> env.fs.removeFile link
+      Results.mapError FileSystem.errorToString removed
+    else
+      Err ("path already exists and is not a link: " ++ Path.display link)
+
 /// Replace the directory link at `link` so it points to `target`.
 /// An existing link is removed first. A real file or directory at
 /// `link` is an error, never something this deletes.
 public replaceDirectoryLink : { fs : FileSystem | _ } -> Runner 'e -> Os -> Path -> Path -> Result Unit String / { FileSystem | 'e }
 let replaceDirectoryLink env runner os target link =
-  match env.fs.linkMetadata link with
-  | Err error ->
-    if error.kind = FileSystem.NotFound then
-      createDirectoryLink env runner os target link
-    else
-      Err (FileSystem.errorToString error)
-  | Ok metadata ->
-    if metadata.kind = FileSystem.SymbolicLink then
-      env.fs.removeDirectory link |> Results.mapError FileSystem.errorToString |> Results.bind (fun _ ->
-        createDirectoryLink env runner os target link)
-    else
-      Err ("path already exists and is not a link: " ++ Path.display link)
+  removeDirectoryLink env os link |> Results.bind (fun _ ->
+    createDirectoryLink env runner os target link)
 
 /// Make a file executable. This is a no-op success on Windows.
 /// Other systems run `chmod +x`, because the filesystem capability
