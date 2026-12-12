@@ -1,0 +1,6 @@
+# Fai sources are formatted by `fai fmt`, which writes LF.
+# Pin them to LF so Windows checkouts do not fight the formatter.
+*.fai text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+fai.lock text eol=lf
