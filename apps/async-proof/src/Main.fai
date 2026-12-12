@@ -1,0 +1,98 @@
+module Main
+
+import html.Html as Html
+import html.Tags as Tags
+import markup.Node as Node
+
+// --- Rendezvous proof: real blocking coordination. ---
+// A text node that waits for a producer task: `recv` parks this task
+// until a value arrives, which is the artificial wait. Falling back
+// to `fallback` keeps the tree total if the channel closes early.
+delayedText : Concurrency -> Channel String -> String -> Node.Node { Concurrency }
+let delayedText c ch fallback =
+  Node.suspend (fun u ->
+    match c.recv ch with
+    | Some value -> Node.text value
+    | None -> Node.text fallback)
+
+produce : Concurrency -> Channel String -> String / { Concurrency }
+let produce c ch =
+  let _ = c.send ch "first"
+  let _ = c.send ch "second"
+  let _ = c.close ch
+  "sent-2"
+
+buildTree : Concurrency -> Channel String -> Node.Node { Concurrency }
+let buildTree c ch = Tags.div [] [
+  Node.text "sync:",
+  delayedText c ch "none",
+  Node.text ",",
+  delayedText c ch "none"
+]
+
+verdictForOk : List String -> String
+let verdictForOk parts =
+  let html = String.join "" parts
+  if html = "<div>sync:first,second</div>" then
+    "ASYNC-PROOF: PASS (" ++ html ++ ")"
+  else
+    "ASYNC-PROOF: FAIL got " ++ html
+
+verdictFor : Result (List String) String -> String
+let verdictFor chunks =
+  match chunks with
+  | Ok parts -> verdictForOk parts
+  | Err message -> "ASYNC-PROOF: ERROR " ++ message
+
+collectTree : Concurrency -> Channel String -> Result (List String) String / { Concurrency }
+let collectTree c ch = Stream.toList (Html.renderStream (buildTree c ch))
+
+runInScope : Concurrency -> Console -> Nursery -> Unit / { Concurrency, Console }
+let runInScope c console nursery =
+  let ch = c.channel 1
+  let producer = c.spawn nursery (fun u -> produce c ch)
+  let verdict = verdictFor (collectTree c ch)
+  let _ = console.writeLine verdict
+  let report = c.await producer
+  console.writeLine ("producer: " ++ report)
+
+// --- Timing proof: sequential forcing vs parallel resolve. ---
+// Deterministic CPU work with a data-dependent result (so it cannot be
+// constant-folded away): the artificial delay, in clock-agnostic units.
+burnFrom : Int -> Int -> Int
+let burnFrom n acc = if n <= 0 then acc else burnFrom (n - 1) (acc + (n % 7))
+
+burnKid : Int -> Int -> Node.Node 'e
+let burnKid n i =
+  Node.suspend (fun u -> Node.text (Int.toString i ++ ":" ++ Int.toString (burnFrom n 0)))
+
+burnTree : Int -> Int -> Node.Node { }
+let burnTree count n = Tags.div [] (Array.toList (Array.map (burnKid n) (Array.range 0 count)))
+
+timeIt : Clock -> (Unit -> 'a / 'e) -> ('a * Int) / { Clock | 'e }
+let timeIt clock work =
+  let start = clock.now ()
+  let result = work ()
+  let finish = clock.now ()
+  (result, finish - start)
+
+public main : Runtime -> Unit / { Clock, Concurrency, Console }
+let main runtime =
+  let _ = runtime.concurrency.scope (runInScope runtime.concurrency runtime.console)
+  let tree = burnTree 8 3000000
+  let (seqHtml, seqTime) = timeIt runtime.clock (fun u -> Html.render tree)
+  let (parHtml, parTime) =
+    timeIt runtime.clock (fun u -> Html.render (Node.resolvePar runtime.concurrency tree))
+  let agree = if seqHtml = parHtml then "yes" else "no"
+  let shapeOk = if String.take 7 seqHtml = "<div>0:" then "yes" else "no"
+  let speed =
+    if seqTime <= 0 then
+      "inconclusive (clock too coarse)"
+    else if parTime < seqTime then "parallel faster" else "no speedup observed"
+  let timing =
+    "TIMING: seq=" ++ Int.toString seqTime ++ " par=" ++ Int.toString parTime ++ " identical=" ++ agree ++ " shape=" ++ shapeOk ++ " " ++ speed
+  let _ = runtime.console.writeLine timing
+  if agree = "yes" && shapeOk = "yes" then
+    runtime.console.writeLine "TIMING-PROOF: PASS"
+  else
+    runtime.console.writeLine ("TIMING-PROOF: FAIL " ++ seqHtml ++ " vs " ++ parHtml)

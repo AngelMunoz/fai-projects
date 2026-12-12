@@ -1,0 +1,400 @@
+module Tags
+
+import markup.Node as Node
+
+// Tag-name literals are fixed at author time and covered by render tests,
+// so normal tags build directly on the core instead of re-validating
+// through `HtmlTag.tag` (which exists for runtime-supplied names).
+el : String -> List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let el name attrs kids = Node.element (Node.tag name) attrs kids
+
+// Document structure.
+/// The `<html>` element.
+public html : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let html attrs kids = el "html" attrs kids
+
+/// The `<head>` element.
+public head : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let head attrs kids = el "head" attrs kids
+
+/// The `<body>` element.
+public body : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let body attrs kids = el "body" attrs kids
+
+/// The `<title>` element.
+public title : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let title attrs kids = el "title" attrs kids
+
+/// The `<style>` element.
+public style : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let style attrs kids = el "style" attrs kids
+
+/// The `<script>` element.
+public script : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let script attrs kids = el "script" attrs kids
+
+/// The `<noscript>` element.
+public noscript : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let noscript attrs kids = el "noscript" attrs kids
+
+// Sections.
+/// The `<main>` element.
+public main : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let main attrs kids = el "main" attrs kids
+
+/// The `<header>` element.
+public header : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let header attrs kids = el "header" attrs kids
+
+/// The `<footer>` element.
+public footer : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let footer attrs kids = el "footer" attrs kids
+
+/// The `<nav>` element.
+public nav : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let nav attrs kids = el "nav" attrs kids
+
+/// The `<article>` element.
+public article : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let article attrs kids = el "article" attrs kids
+
+/// The `<section>` element.
+public section : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let section attrs kids = el "section" attrs kids
+
+/// The `<aside>` element.
+public aside : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let aside attrs kids = el "aside" attrs kids
+
+/// The `<address>` element.
+public address : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let address attrs kids = el "address" attrs kids
+
+/// The `<h1>` element.
+public h1 : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let h1 attrs kids = el "h1" attrs kids
+
+/// The `<h2>` element.
+public h2 : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let h2 attrs kids = el "h2" attrs kids
+
+/// The `<h3>` element.
+public h3 : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let h3 attrs kids = el "h3" attrs kids
+
+/// The `<h4>` element.
+public h4 : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let h4 attrs kids = el "h4" attrs kids
+
+/// The `<h5>` element.
+public h5 : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let h5 attrs kids = el "h5" attrs kids
+
+/// The `<h6>` element.
+public h6 : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let h6 attrs kids = el "h6" attrs kids
+
+// Grouping.
+/// The `<p>` element.
+public p : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let p attrs kids = el "p" attrs kids
+
+/// The `<div>` element.
+public div : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let div attrs kids = el "div" attrs kids
+
+/// The `<span>` element.
+public span : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let span attrs kids = el "span" attrs kids
+
+/// The `<pre>` element.
+public pre : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let pre attrs kids = el "pre" attrs kids
+
+/// The `<blockquote>` element.
+public blockquote : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let blockquote attrs kids = el "blockquote" attrs kids
+
+/// The `<ol>` element.
+public ol : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let ol attrs kids = el "ol" attrs kids
+
+/// The `<ul>` element.
+public ul : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let ul attrs kids = el "ul" attrs kids
+
+/// The `<li>` element.
+public li : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let li attrs kids = el "li" attrs kids
+
+/// The `<dl>` element.
+public dl : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let dl attrs kids = el "dl" attrs kids
+
+/// The `<dt>` element.
+public dt : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let dt attrs kids = el "dt" attrs kids
+
+/// The `<dd>` element.
+public dd : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let dd attrs kids = el "dd" attrs kids
+
+/// The `<figure>` element.
+public figure : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let figure attrs kids = el "figure" attrs kids
+
+/// The `<figcaption>` element.
+public figcaption : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let figcaption attrs kids = el "figcaption" attrs kids
+
+// Text-level semantics.
+/// The `<a>` element.
+public a : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let a attrs kids = el "a" attrs kids
+
+/// The `<em>` element.
+public em : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let em attrs kids = el "em" attrs kids
+
+/// The `<strong>` element.
+public strong : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let strong attrs kids = el "strong" attrs kids
+
+/// The `<small>` element.
+public small : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let small attrs kids = el "small" attrs kids
+
+/// The `<code>` element.
+public code : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let code attrs kids = el "code" attrs kids
+
+/// The `<cite>` element.
+public cite : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let cite attrs kids = el "cite" attrs kids
+
+/// The `<q>` element.
+public q : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let q attrs kids = el "q" attrs kids
+
+/// The `<abbr>` element.
+public abbr : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let abbr attrs kids = el "abbr" attrs kids
+
+/// The `<time>` element.
+public time : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let time attrs kids = el "time" attrs kids
+
+/// The `<mark>` element.
+public mark : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let mark attrs kids = el "mark" attrs kids
+
+/// The `<del>` element.
+public del : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let del attrs kids = el "del" attrs kids
+
+/// The `<ins>` element.
+public ins : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let ins attrs kids = el "ins" attrs kids
+
+/// The `<sub>` element.
+public sub : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let sub attrs kids = el "sub" attrs kids
+
+/// The `<sup>` element.
+public sup : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let sup attrs kids = el "sup" attrs kids
+
+/// The `<kbd>` element.
+public kbd : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let kbd attrs kids = el "kbd" attrs kids
+
+/// The `<samp>` element.
+public samp : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let samp attrs kids = el "samp" attrs kids
+
+/// The `<var>` element.
+public var : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let var attrs kids = el "var" attrs kids
+
+/// The `<b>` element.
+public b : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let b attrs kids = el "b" attrs kids
+
+/// The `<i>` element.
+public i : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let i attrs kids = el "i" attrs kids
+
+/// The `<u>` element.
+public u : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let u attrs kids = el "u" attrs kids
+
+/// The `<s>` element.
+public s : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let s attrs kids = el "s" attrs kids
+
+// Forms.
+/// The `<form>` element.
+public form : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let form attrs kids = el "form" attrs kids
+
+/// The `<button>` element.
+public button : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let button attrs kids = el "button" attrs kids
+
+/// The `<label>` element.
+public label : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let label attrs kids = el "label" attrs kids
+
+/// The `<select>` element.
+public select : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let select attrs kids = el "select" attrs kids
+
+/// The `<option>` element.
+public option : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let option attrs kids = el "option" attrs kids
+
+/// The `<textarea>` element.
+public textarea : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let textarea attrs kids = el "textarea" attrs kids
+
+/// The `<fieldset>` element.
+public fieldset : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let fieldset attrs kids = el "fieldset" attrs kids
+
+/// The `<legend>` element.
+public legend : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let legend attrs kids = el "legend" attrs kids
+
+// Tables.
+/// The `<table>` element.
+public table : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let table attrs kids = el "table" attrs kids
+
+/// The `<thead>` element.
+public thead : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let thead attrs kids = el "thead" attrs kids
+
+/// The `<tbody>` element.
+public tbody : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let tbody attrs kids = el "tbody" attrs kids
+
+/// The `<tfoot>` element.
+public tfoot : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let tfoot attrs kids = el "tfoot" attrs kids
+
+/// The `<tr>` element.
+public tr : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let tr attrs kids = el "tr" attrs kids
+
+/// The `<th>` element.
+public th : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let th attrs kids = el "th" attrs kids
+
+/// The `<td>` element.
+public td : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let td attrs kids = el "td" attrs kids
+
+/// The `<caption>` element.
+public caption : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let caption attrs kids = el "caption" attrs kids
+
+/// The `<colgroup>` element.
+public colgroup : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let colgroup attrs kids = el "colgroup" attrs kids
+
+// Media.
+/// The `<picture>` element.
+public picture : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let picture attrs kids = el "picture" attrs kids
+
+/// The `<video>` element.
+public video : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let video attrs kids = el "video" attrs kids
+
+/// The `<audio>` element.
+public audio : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let audio attrs kids = el "audio" attrs kids
+
+/// The `<canvas>` element.
+public canvas : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let canvas attrs kids = el "canvas" attrs kids
+
+/// The `<map>` element (client-side image map).
+public map : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let map attrs kids = el "map" attrs kids
+
+// Interactive and miscellaneous.
+/// The `<template>` element (plain; see `Shadow.template` for shadow roots).
+public template : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let template attrs kids = el "template" attrs kids
+
+/// The `<slot>` element for shadow DOM outlets.
+public slot : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let slot attrs kids = el "slot" attrs kids
+
+/// The `<dialog>` element.
+public dialog : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let dialog attrs kids = el "dialog" attrs kids
+
+/// The `<details>` element.
+public details : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let details attrs kids = el "details" attrs kids
+
+/// The `<summary>` element.
+public summary : List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let summary attrs kids = el "summary" attrs kids
+
+// Void elements: attributes only, no children by construction.
+// Only the living-standard voids are listed; the obsolete `command`,
+// `keygen`, and `param` remain available via `HtmlTag` constants.
+/// The void `<area>` element.
+public area : List Node.Attr -> Node.Node 'e
+let area attrs = HtmlTag.voidElement HtmlTag.area attrs
+
+/// The void `<base>` element.
+public base : List Node.Attr -> Node.Node 'e
+let base attrs = HtmlTag.voidElement HtmlTag.base attrs
+
+/// The void `<br>` element.
+public br : List Node.Attr -> Node.Node 'e
+let br attrs = HtmlTag.voidElement HtmlTag.br attrs
+
+/// The void `<col>` element.
+public col : List Node.Attr -> Node.Node 'e
+let col attrs = HtmlTag.voidElement HtmlTag.col attrs
+
+/// The void `<embed>` element.
+public embed : List Node.Attr -> Node.Node 'e
+let embed attrs = HtmlTag.voidElement HtmlTag.embed attrs
+
+/// The void `<hr>` element.
+public hr : List Node.Attr -> Node.Node 'e
+let hr attrs = HtmlTag.voidElement HtmlTag.hr attrs
+
+/// The void `<img>` element.
+public img : List Node.Attr -> Node.Node 'e
+let img attrs = HtmlTag.voidElement HtmlTag.img attrs
+
+/// The void `<input>` element.
+public input : List Node.Attr -> Node.Node 'e
+let input attrs = HtmlTag.voidElement HtmlTag.input attrs
+
+/// The void `<link>` element.
+public link : List Node.Attr -> Node.Node 'e
+let link attrs = HtmlTag.voidElement HtmlTag.link attrs
+
+/// The void `<meta>` element.
+public meta : List Node.Attr -> Node.Node 'e
+let meta attrs = HtmlTag.voidElement HtmlTag.meta attrs
+
+/// The void `<source>` element.
+public source : List Node.Attr -> Node.Node 'e
+let source attrs = HtmlTag.voidElement HtmlTag.source attrs
+
+/// The void `<track>` element.
+public track : List Node.Attr -> Node.Node 'e
+let track attrs = HtmlTag.voidElement HtmlTag.track attrs
+
+/// The void `<wbr>` element.
+public wbr : List Node.Attr -> Node.Node 'e
+let wbr attrs = HtmlTag.voidElement HtmlTag.wbr attrs

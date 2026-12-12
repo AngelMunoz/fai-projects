@@ -1,0 +1,202 @@
+module MarkupTests
+
+let testTextRules = [Escape.rule '&' "&amp;", Escape.rule '<' "&lt;", Escape.rule '>' "&gt;"]
+
+let testAttrRules = [Escape.rule '&' "&amp;", Escape.rule '"' "&quot;"]
+
+renderAttr : Node.Attr -> String
+let renderAttr a = " " ++ a.name ++ "=\"" ++ Escape.escapeWith testAttrRules a.value ++ "\""
+
+renderAttrs : Array Node.Attr -> String
+let renderAttrs attrs = String.join "" (List.map renderAttr (Array.toList attrs))
+
+renderFolder : Node.Folder String { }
+let renderFolder = {
+  comment = fun value -> "<!--" ++ value ++ "-->",
+  defer = fun thunk -> thunk (),
+  element = fun t attrs kids ->
+    "<" ++ Node.tagName t ++ renderAttrs attrs ++ ">" ++ String.join "" (Array.toList kids) ++ "</" ++ Node.tagName t ++ ">",
+  fragment = fun kids -> String.join "" (Array.toList kids),
+  raw = fun value -> value,
+  text = fun value -> Escape.escapeWith testTextRules value
+}
+
+render : Node.Node { } -> String
+let render node = Node.fold renderFolder node
+
+concatStreams : Array (Stream String { }) -> Stream String { }
+let concatStreams streams = Array.foldl Stream.append Stream.empty streams
+
+streamFolder : Node.Folder (Stream String { }) { }
+let streamFolder = {
+  comment = fun value -> Stream.singleton ("<!--" ++ value ++ "-->"),
+  defer = Stream.defer,
+  element = fun t attrs kids ->
+    Stream.cons ("<" ++ Node.tagName t ++ renderAttrs attrs ++ ">") (Stream.append (concatStreams kids) (Stream.singleton ("</" ++ Node.tagName t ++ ">"))),
+  fragment = fun kids -> concatStreams kids,
+  raw = fun value -> Stream.singleton value,
+  text = fun value -> Stream.singleton (Escape.escapeWith testTextRules value)
+}
+
+renderStream : Node.Node { } -> Stream String { }
+let renderStream node = Node.fold streamFolder node
+
+markDiv : Node.Node { } -> Node.Node { }
+let markDiv node =
+  match Node.tagOf node with
+  | Some t -> if Node.tagName t = "div" then Node.addAttr (Node.attr "class" "hit") node else node
+  | None -> node
+
+/// Spike 1: a `tag#id.class` selector DSL built only on the public API.
+sel : String -> List (Node.Node { }) -> Node.Node { }
+let sel selector kids =
+  let parts =
+    match String.split "#" selector with
+    | [] -> ("div", "")
+    | [single] -> (single, "")
+    | first :: rest -> (first, String.join "#" rest)
+  let (tagPart, idPart) = parts
+  let tagBits = String.split "." tagPart
+  let name =
+    match tagBits with
+    | [] -> "div"
+    | bit :: _ -> if bit = "" then "div" else bit
+  let tagClasses =
+    match tagBits with
+    | [] -> []
+    | _ :: rest -> rest
+  let idBits = if idPart = "" then [] else String.split "." idPart
+  let id =
+    match idBits with
+    | [] -> None
+    | bit :: _ -> Some bit
+  let idClasses =
+    match idBits with
+    | [] -> []
+    | _ :: rest -> rest
+  let classes = List.append tagClasses idClasses
+  let attrs =
+    match (id, classes) with
+    | (Some value, []) -> [Node.attr "id" value]
+    | (Some value, _ :: _) -> [Node.attr "id" value, Node.attr "class" (String.join " " classes)]
+    | (None, []) -> []
+    | (None, _ :: _) -> [Node.attr "class" (String.join " " classes)]
+  Node.element (Node.tag name) attrs kids
+
+/// Spike 2: Feliz-style typed props built only on the public API.
+propClass : String -> Node.Attr
+let propClass value = Node.attr "class" value
+
+propId : String -> Node.Attr
+let propId value = Node.attr "id" value
+
+propHref : String -> Node.Attr
+let propHref value = Node.attr "href" value
+
+felizDiv : List Node.Attr -> List (Node.Node { }) -> Node.Node { }
+let felizDiv attrs kids = Node.element (Node.tag "div") attrs kids
+
+felizSpan : List Node.Attr -> List (Node.Node { }) -> Node.Node { }
+let felizSpan attrs kids = Node.element (Node.tag "span") attrs kids
+
+felizA : List Node.Attr -> List (Node.Node { }) -> Node.Node { }
+let felizA attrs kids = Node.element (Node.tag "a") attrs kids
+
+let rendersNestedTree _ =
+  let tree = Node.element (Node.tag "div") [
+    Node.attr "id" "main"
+  ] [Node.element (Node.tag "span") [] [Node.text "hi"]]
+  Expect.equal identity "<div id=\"main\"><span>hi</span></div>" (render tree)
+
+let escapesTextButNotRaw _ = Expect.all [
+  Expect.equal identity "a&lt;b" (render (Node.text "a<b")),
+  Expect.equal identity "a<b" (render (Node.raw "a<b")),
+  Expect.equal identity "a&amp;b" (render (Node.text "a&b"))
+]
+
+let rendersCommentsAndFragments _ = Expect.all [
+  Expect.equal identity "<!--note-->" (render (Node.comment "note")),
+  Expect.equal identity "ab" (render (Node.fragment [Node.text "a", Node.text "b"])),
+  Expect.equal identity "" (render Node.empty)
+]
+
+let forcesSuspendedSubtrees _ =
+  let tree = Node.element (Node.tag "div") [] [Node.suspend (fun u -> Node.text "late")]
+  Expect.equal identity "<div>late</div>" (render tree)
+
+let streamsThroughDefer _ =
+  let tree = Node.element (Node.tag "div") [] [Node.text "a", Node.suspend (fun u -> Node.text "b")]
+  match Stream.toList (renderStream tree) with
+  | Ok chunks -> Expect.equal identity "<div>ab</div>" (String.join "" chunks)
+  | Err message -> Expect.equal identity "stream failed" message
+
+let mapsWithoutRepresentation _ =
+  let tree = Node.element (Node.tag "div") [] [Node.element (Node.tag "span") [] [Node.text "x"]]
+  Expect.equal identity "<div class=\"hit\"><span>x</span></div>" (render (Node.map markDiv tree))
+
+let appendsChildren _ = Expect.all [
+  Expect.equal identity "<div>ab</div>" (render (Node.addChild (Node.text "b") (Node.element (Node.tag "div") [] [
+    Node.text "a"
+  ]))),
+  Expect.equal identity "ab" (render (Node.addChild (Node.text "b") (Node.text "a"))),
+  Expect.equal identity "abc" (render (Node.addChild (Node.text "c") (Node.fragment [
+    Node.text "a",
+    Node.text "b"
+  ])))
+]
+
+let attachesAttrsToElements _ = Expect.all [
+  Expect.equal identity "<div id=\"x\"></div>" (render (Node.addAttr (Node.attr "id" "x") (Node.element (Node.tag "div") [] []))),
+  Expect.equal identity "a" (render (Node.addAttr (Node.attr "id" "x") (Node.text "a")))
+]
+
+let escapesInOrder _ = Expect.all [
+  Expect.equal identity "&lt;&amp;" (Escape.escapeWith [
+    Escape.rule '&' "&amp;",
+    Escape.rule '<' "&lt;"
+  ] "<&"),
+  Expect.equal identity "plain" (Escape.escapeWith [] "plain")
+]
+
+let selectorSpike _ = Expect.all [
+  Expect.equal identity "<div id=\"main\" class=\"box big\">hi</div>" (render (sel "div#main.box.big" [
+    Node.text "hi"
+  ])),
+  Expect.equal identity "<span class=\"hl\">x</span>" (render (sel "span.hl" [Node.text "x"])),
+  Expect.equal identity "<div id=\"main\"></div>" (render (sel "#main" []))
+]
+
+let felizSpike _ =
+  let card = felizDiv [
+    propId "card",
+    propClass "panel"
+  ] [
+    felizSpan [propClass "title"] [Node.text "Hello"],
+    felizA [propHref "/next"] [Node.text "More"]
+  ]
+  Expect.equal identity "<div id=\"card\" class=\"panel\"><span class=\"title\">Hello</span><a href=\"/next\">More</a></div>" (render card)
+
+// Compile-time proof: sync constructors instantiate into async trees, so
+// mixing sync and async nodes needs no lifting ceremony (the ValueTask-style
+// fast path, at the type level). Forcing this tree needs `Concurrency`,
+// so only builders and signatures are checked here, never run.
+mixedTree : Concurrency -> Node.Node { Concurrency }
+let mixedTree c = Node.element (Node.tag "div") [] [
+  Node.text "sync",
+  Node.suspend (fun u -> c.scope (fun _ -> Node.text "async-typed"))
+]
+
+tests : Test.Suite Test.Context { }
+let tests = Test.describe "Markup" [
+  Test.test "renders a nested element tree" rendersNestedTree,
+  Test.test "escapes text but not raw" escapesTextButNotRaw,
+  Test.test "renders comments and fragments" rendersCommentsAndFragments,
+  Test.test "forces suspended subtrees through fold" forcesSuspendedSubtrees,
+  Test.test "builds lazy streams through defer" streamsThroughDefer,
+  Test.test "maps over every node without exposing representation" mapsWithoutRepresentation,
+  Test.test "addChild absorbs into containers and groups leaves" appendsChildren,
+  Test.test "addAttr attaches to elements only" attachesAttrsToElements,
+  Test.test "escapeWith applies rules in order" escapesInOrder,
+  Test.test "selector spike builds from tag#id.class" selectorSpike,
+  Test.test "feliz spike builds from typed props" felizSpike
+]

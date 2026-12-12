@@ -1,0 +1,22 @@
+module Shadow
+
+import markup.Node as Node
+
+/// A bare `<template shadowrootmode="...">` node.
+public template : Html.Mode -> List (Node.Node 'e) -> Node.Node 'e
+let template mode kids = Html.shadowTemplate mode kids
+
+/// A shadow host: the tag carries the shadow template as its child,
+/// `<tag attrs><template shadowrootmode>shadow</template></tag>`.
+public host : HtmlTag.HtmlTag HtmlTag.Normal -> Html.Mode -> List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let host tag mode attrs shadow = HtmlTag.element tag attrs [Html.shadowTemplate mode shadow]
+
+/// A shadow factory for slot-based composition: bakes the shadow
+/// definition and appends light-DOM content beside the template, so
+/// `<slot>` outlets in the shadow pick it up.
+/// `<tag attrs><template shadowrootmode>shadow</template>light</tag>`.
+public define : HtmlTag.HtmlTag HtmlTag.Normal -> Html.Mode -> List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e -> Node.Node 'e
+let define tag mode attrs shadow light = HtmlTag.element tag attrs [
+  Html.shadowTemplate mode shadow,
+  light
+]

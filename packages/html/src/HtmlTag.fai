@@ -1,0 +1,155 @@
+module HtmlTag
+
+import markup.Node as Node
+
+/// Marker for tags that must not have children (`img`, `br`, ...).
+public type Void =
+  | Void
+
+/// Marker for tags that may have children (`div`, custom elements, ...).
+public type Normal =
+  | Normal
+
+/// An HTML tag classified by voidness at the type level.
+/// The kind parameter only constrains construction: `voidElement` takes
+/// `HtmlTag Void` and no children, while `element` takes `HtmlTag Normal`.
+/// Opaque: build with the constants below or the `tag` validator.
+public opaque type HtmlTag 'kind =
+  | MkHtmlTag Node.Tag Bool
+
+let voidNames = [
+  "area",
+  "base",
+  "br",
+  "col",
+  "command",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "keygen",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr"
+]
+
+/// True when a tag name (any case, surrounding whitespace ignored) is void.
+/// Renderers use this so trees built outside this package still emit valid HTML.
+public isVoidName : String -> Bool
+let isVoidName name = List.member (String.toLower (String.trim name)) voidNames
+example: isVoidName "IMG"
+example: isVoidName "div" = false
+
+/// True when this tag is void (must not have children).
+public isVoid : HtmlTag 'kind -> Bool
+let isVoid t =
+  match t with
+  | MkHtmlTag _ flag -> flag
+example: isVoid area
+
+/// The tag name, e.g. `div`.
+public name : HtmlTag 'kind -> String
+let name t =
+  match t with
+  | MkHtmlTag inner _ -> Node.tagName inner
+example: Option.map name (tag "div") = Some "div"
+
+/// The void `<area>` tag.
+public area : HtmlTag Void
+let area = MkHtmlTag (Node.tag "area") true
+
+/// The void `<base>` tag.
+public base : HtmlTag Void
+let base = MkHtmlTag (Node.tag "base") true
+
+/// The void `<br>` tag.
+public br : HtmlTag Void
+let br = MkHtmlTag (Node.tag "br") true
+
+/// The void `<col>` tag.
+public col : HtmlTag Void
+let col = MkHtmlTag (Node.tag "col") true
+
+/// The void `<command>` tag (obsolete, kept for Hox parity).
+public command : HtmlTag Void
+let command = MkHtmlTag (Node.tag "command") true
+
+/// The void `<embed>` tag.
+public embed : HtmlTag Void
+let embed = MkHtmlTag (Node.tag "embed") true
+
+/// The void `<hr>` tag.
+public hr : HtmlTag Void
+let hr = MkHtmlTag (Node.tag "hr") true
+
+/// The void `<img>` tag.
+public img : HtmlTag Void
+let img = MkHtmlTag (Node.tag "img") true
+
+/// The void `<input>` tag.
+public input : HtmlTag Void
+let input = MkHtmlTag (Node.tag "input") true
+
+/// The void `<keygen>` tag (obsolete, kept for Hox parity).
+public keygen : HtmlTag Void
+let keygen = MkHtmlTag (Node.tag "keygen") true
+
+/// The void `<link>` tag.
+public link : HtmlTag Void
+let link = MkHtmlTag (Node.tag "link") true
+
+/// The void `<meta>` tag.
+public meta : HtmlTag Void
+let meta = MkHtmlTag (Node.tag "meta") true
+
+/// The void `<param>` tag.
+public param : HtmlTag Void
+let param = MkHtmlTag (Node.tag "param") true
+
+/// The void `<source>` tag.
+public source : HtmlTag Void
+let source = MkHtmlTag (Node.tag "source") true
+
+/// The void `<track>` tag.
+public track : HtmlTag Void
+let track = MkHtmlTag (Node.tag "track") true
+
+/// The void `<wbr>` tag.
+public wbr : HtmlTag Void
+let wbr = MkHtmlTag (Node.tag "wbr") true
+
+/// Build a normal tag from any name, or `None` for blank names and void
+/// names (`img`, `BR`, ...). Open by design: custom elements, SVG, and
+/// MathML all pass through as `Normal`.
+public tag : String -> Option (HtmlTag Normal)
+let tag raw =
+  let cleaned = String.trim raw
+  if cleaned = "" || isVoidName cleaned then None else Some (MkHtmlTag (Node.tag cleaned) false)
+example: tag "img" = None
+example: tag "IMG" = None
+example: tag "" = None
+example: tag "my-widget" = tag "my-widget"
+
+/// Build a void tag from a name, or `None` for anything else.
+/// Case-insensitive: `voidTag "BR"` resolves to `br`.
+public voidTag : String -> Option (HtmlTag Void)
+let voidTag raw =
+  let cleaned = String.toLower (String.trim raw)
+  if List.member cleaned voidNames then Some (MkHtmlTag (Node.tag cleaned) true) else None
+example: Option.map name (voidTag "BR") = Some "br"
+example: voidTag "div" = None
+
+/// Build an element that may have children.
+public element : HtmlTag Normal -> List Node.Attr -> List (Node.Node 'e) -> Node.Node 'e
+let element t attrs kids =
+  match t with
+  | MkHtmlTag inner _ -> Node.element inner attrs kids
+
+/// Build a void element: no children by construction.
+public voidElement : HtmlTag Void -> List Node.Attr -> Node.Node 'e
+let voidElement t attrs =
+  match t with
+  | MkHtmlTag inner _ -> Node.element inner attrs []

@@ -1,0 +1,23 @@
+module Escape
+
+/// One replacement rule: every occurrence of `char` becomes `replacement`.
+public type Rule = { char : Char, replacement : String }
+
+/// Build a rule from a character and its replacement text.
+public rule : Char -> String -> Rule
+let rule char replacement = { char = char, replacement = replacement }
+example: rule '&' "&amp;" = { char = '&', replacement = "&amp;" }
+
+let applyRule input r = String.join r.replacement (String.split (Char.toString r.char) input)
+
+/// Escape `input` by applying each rule in order via split-and-join.
+/// Characters without a rule pass through unchanged.
+/// Rules apply in list order, so list `&` before rules whose replacements
+/// introduce `&` (such as `&lt;`); otherwise output is double-escaped.
+/// Callers supply the table: HTML text, HTML attribute, and other
+/// formats each have their own.
+public escapeWith : List Rule -> String -> String
+let escapeWith rules input = List.foldl applyRule input rules
+example: escapeWith [rule '&' "&amp;"] "a&b" = "a&amp;b"
+example: escapeWith [rule '&' "&amp;", rule '<' "&lt;"] "a<&" = "a&lt;&amp;"
+example: escapeWith [] "plain" = "plain"

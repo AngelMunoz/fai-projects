@@ -1,0 +1,101 @@
+module DslTests
+
+import markup.Node as Node
+
+// An explicitly-annotated pure tree fed to render: concrete rows flow
+// into concrete params cross-package, which is what makes the
+// resolve-then-render async workflow viable.
+annotatedPure : Node.Node { }
+let annotatedPure = Tags.div [] [Tags.p [] [Node.text "x"]]
+
+let rendersAnnotatedPure _ = Expect.equal identity "<div><p>x</p></div>" (Html.render annotatedPure)
+
+renderHost : String -> Html.Mode -> List Node.Attr -> List (Node.Node { }) -> String
+let renderHost name mode attrs shadow =
+  match HtmlTag.tag name with
+  | Some t -> Html.render (Shadow.host t mode attrs shadow)
+  | None -> "<BAD-HOST>"
+
+renderDefined : String -> Html.Mode -> List Node.Attr -> List (Node.Node { }) -> Node.Node { } -> String
+let renderDefined name mode attrs shadow light =
+  match HtmlTag.tag name with
+  | Some t -> Html.render (Shadow.define t mode attrs shadow light)
+  | None -> "<BAD-HOST>"
+
+let rendersNestedTags _ =
+  let page = Tags.div [
+    Attrs.id "page"
+  ] [
+    Tags.h1 [] [Node.text "Hi"],
+    Tags.p [Attrs.className "lead"] [Node.text "Body ", Tags.span [] [Node.text "here"]]
+  ]
+  Expect.equal identity "<div id=\"page\"><h1>Hi</h1><p class=\"lead\">Body <span>here</span></p></div>" (Html.render page)
+
+let rendersVoidTags _ = Expect.all [
+  Expect.equal identity "<img src=\"x\" alt=\"y\">" (Html.render (Tags.img [
+    Attrs.src "x",
+    Attrs.alt "y"
+  ])),
+  Expect.equal identity "<br>" (Html.render (Tags.br [])),
+  Expect.equal identity "<input type=\"checkbox\" checked=\"checked\">" (Html.render (Tags.input (List.append [
+    Attrs.type_ "checkbox"
+  ] (Attrs.checked true))))
+]
+
+let attrsHelpers _ = Expect.all [
+  Expect.equal identity "<div class=\"a b\"></div>" (Html.render (Tags.div [
+    Attrs.classes ["a", "b"]
+  ] [])),
+  Expect.equal identity "<div></div>" (Html.render (Tags.div (Attrs.disabled false) [])),
+  Expect.equal identity "<div tabindex=\"3\"></div>" (Html.render (Tags.div [Attrs.tabindex 3] []))
+]
+
+let shadowHost _ = Expect.all [
+  Expect.equal identity "<x-card><template shadowrootmode=\"open\"><style>.x{}</style><slot name=\"body\"></slot></template></x-card>" (renderHost "x-card" Html.Open [] [
+    Tags.style [] [Node.text ".x{}"],
+    Tags.slot [Attrs.name "body"] []
+  ]),
+  Expect.equal identity "<x-card id=\"c\"><template shadowrootmode=\"closed\"></template></x-card>" (renderHost "x-card" Html.Closed [
+    Attrs.id "c"
+  ] [])
+]
+
+let shadowDefine _ =
+  let shadow = [Tags.header [] [Node.text "H"], Tags.slot [] [], Tags.footer [] [Node.text "F"]]
+  let light = Tags.p [Attrs.slot "body"] [Node.text "Light"]
+  Expect.equal identity "<x-card><template shadowrootmode=\"open\"><header>H</header><slot></slot><footer>F</footer></template><p slot=\"body\">Light</p></x-card>" (renderDefined "x-card" Html.Open [] shadow light)
+
+// Parity page: Feliz renders this same tree from props and asserts
+// the identical string (see the parity test in FelizTests).
+let parityPage _ =
+  let page = Tags.div [
+    Attrs.id "page",
+    Attrs.className "wrap"
+  ] [
+    Tags.h1 [] [Node.text "Title"],
+    Tags.p [] [Node.text "Hello ", Tags.strong [] [Node.text "world"]],
+    Tags.img [Attrs.src "a.png", Attrs.alt "a"]
+  ]
+  Expect.equal identity "<div id=\"page\" class=\"wrap\"><h1>Title</h1><p>Hello <strong>world</strong></p><img src=\"a.png\" alt=\"a\"></div>" (Html.render page)
+
+// Direct cross-DSL interop: Tags and Feliz compose freely inside the same tree.
+let mixesTagsAndFeliz _ =
+  let tree = Tags.section [
+    Attrs.id "mix"
+  ] [
+    Feliz.h2 [Prop.className "sub", Prop.text "Mixed"],
+    Feliz.div [Prop.children [Tags.p [] [Node.text "Inner ", Feliz.em [Prop.text "node"]]]]
+  ]
+  Expect.equal identity "<section id=\"mix\"><h2 class=\"sub\">Mixed</h2><div><p>Inner <em>node</em></p></div></section>" (Html.render tree)
+
+tests : Test.Suite Test.Context { }
+let tests = Test.describe "HtmlDsl" [
+  Test.test "renders nested tag trees" rendersNestedTags,
+  Test.test "renders void tags without close tags" rendersVoidTags,
+  Test.test "attribute helpers join vanish and number" attrsHelpers,
+  Test.test "shadow host wraps content in a template" shadowHost,
+  Test.test "shadow define composes slots with light DOM" shadowDefine,
+  Test.test "renders the parity page" parityPage,
+  Test.test "renders an annotated pure tree" rendersAnnotatedPure,
+  Test.test "mixes Tags and Feliz nodes in one tree" mixesTagsAndFeliz
+]

@@ -1,0 +1,174 @@
+module Attrs
+
+import markup.Node as Node
+
+/// The `id` attribute.
+public id : String -> Node.Attr
+let id value = Node.attr "id" value
+
+/// The `class` attribute (single class; see `classes` for several).
+public className : String -> Node.Attr
+let className value = Node.attr "class" value
+
+/// The `class` attribute from several class names, space-joined.
+public classes : List String -> Node.Attr
+let classes values = Node.attr "class" (String.join " " values)
+example: classes ["a", "b"] = Node.attr "class" "a b"
+
+/// The `href` attribute.
+public href : String -> Node.Attr
+let href value = Node.attr "href" value
+
+/// The `src` attribute.
+public src : String -> Node.Attr
+let src value = Node.attr "src" value
+
+/// The `alt` attribute.
+public alt : String -> Node.Attr
+let alt value = Node.attr "alt" value
+
+/// The `title` attribute.
+public title : String -> Node.Attr
+let title value = Node.attr "title" value
+
+/// The `type` attribute.
+public type_ : String -> Node.Attr
+let type_ value = Node.attr "type" value
+
+/// The `name` attribute.
+public name : String -> Node.Attr
+let name value = Node.attr "name" value
+
+/// The `value` attribute.
+public value : String -> Node.Attr
+let value value = Node.attr "value" value
+
+/// The `placeholder` attribute.
+public placeholder : String -> Node.Attr
+let placeholder value = Node.attr "placeholder" value
+
+/// The `for` attribute of a `<label>` (named `htmlFor` like in React,
+/// since `for` is not available as a binding name).
+public htmlFor : String -> Node.Attr
+let htmlFor value = Node.attr "for" value
+
+/// The `style` attribute.
+public style : String -> Node.Attr
+let style value = Node.attr "style" value
+
+/// The `slot` attribute assigning light-DOM content to a shadow slot.
+public slot : String -> Node.Attr
+let slot value = Node.attr "slot" value
+
+/// The `action` attribute.
+public action : String -> Node.Attr
+let action value = Node.attr "action" value
+
+/// The `method` attribute.
+public method : String -> Node.Attr
+let method value = Node.attr "method" value
+
+/// The `target` attribute.
+public target : String -> Node.Attr
+let target value = Node.attr "target" value
+
+/// The `rel` attribute.
+public rel : String -> Node.Attr
+let rel value = Node.attr "rel" value
+
+/// The `charset` attribute.
+public charset : String -> Node.Attr
+let charset value = Node.attr "charset" value
+
+/// The `content` attribute.
+public content : String -> Node.Attr
+let content value = Node.attr "content" value
+
+/// The `width` attribute.
+public width : String -> Node.Attr
+let width value = Node.attr "width" value
+
+/// The `height` attribute.
+public height : String -> Node.Attr
+let height value = Node.attr "height" value
+
+/// The `rows` attribute.
+public rows : String -> Node.Attr
+let rows value = Node.attr "rows" value
+
+/// The `cols` attribute.
+public cols : String -> Node.Attr
+let cols value = Node.attr "cols" value
+
+/// The `datetime` attribute.
+public datetime : String -> Node.Attr
+let datetime value = Node.attr "datetime" value
+
+/// The `cite` attribute.
+public cite : String -> Node.Attr
+let cite value = Node.attr "cite" value
+
+/// The `download` attribute.
+public download : String -> Node.Attr
+let download value = Node.attr "download" value
+
+/// An integer-valued attribute such as `tabindex`.
+public intAttr : String -> Int -> Node.Attr
+let intAttr name value = Node.attr name (Int.toString value)
+example: intAttr "tabindex" 1 = Node.attr "tabindex" "1"
+
+/// The `tabindex` attribute.
+public tabindex : Int -> Node.Attr
+let tabindex value = intAttr "tabindex" value
+
+/// The `colspan` attribute.
+public colspan : Int -> Node.Attr
+let colspan value = intAttr "colspan" value
+
+/// The `rowspan` attribute.
+public rowspan : Int -> Node.Attr
+let rowspan value = intAttr "rowspan" value
+
+/// The `start` attribute of an `<ol>`.
+public start : Int -> Node.Attr
+let start value = intAttr "start" value
+
+/// The `span` attribute of a `<col>`.
+public span : Int -> Node.Attr
+let span value = intAttr "span" value
+
+/// A boolean attribute: `[attr name name]` when true, `[]` when false,
+/// so absent flags vanish instead of rendering `name="false"`.
+/// Append the result to the attribute list.
+public flag : String -> Bool -> List Node.Attr
+let flag name enabled = if enabled then [Node.attr name name] else []
+example: flag "hidden" true = [Node.attr "hidden" "hidden"]
+example: flag "hidden" false = []
+
+/// The `disabled` boolean attribute.
+public disabled : Bool -> List Node.Attr
+let disabled enabled = flag "disabled" enabled
+
+/// The `checked` boolean attribute.
+public checked : Bool -> List Node.Attr
+let checked enabled = flag "checked" enabled
+
+/// The `selected` boolean attribute.
+public selected : Bool -> List Node.Attr
+let selected enabled = flag "selected" enabled
+
+/// The `required` boolean attribute.
+public required : Bool -> List Node.Attr
+let required enabled = flag "required" enabled
+
+/// The `multiple` boolean attribute.
+public multiple : Bool -> List Node.Attr
+let multiple enabled = flag "multiple" enabled
+
+/// The `readonly` boolean attribute.
+public readonly : Bool -> List Node.Attr
+let readonly enabled = flag "readonly" enabled
+
+/// The `autofocus` boolean attribute.
+public autofocus : Bool -> List Node.Attr
+let autofocus enabled = flag "autofocus" enabled

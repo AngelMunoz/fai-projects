@@ -1,0 +1,421 @@
+module Feliz
+
+import markup.Node as Node
+
+felizEl : String -> List (Prop.Prop 'e) -> Node.Node 'e
+let felizEl name props =
+  let (attrs, kids) = Prop.split props
+  Node.element (Node.tag name) attrs kids
+
+// Void tags drop children and text props by construction; only
+// attributes survive. This mirrors the render-level rule that void
+// elements never emit children.
+felizVoid : HtmlTag.HtmlTag HtmlTag.Void -> List (Prop.Prop 'e) -> Node.Node 'e
+let felizVoid tag props =
+  let (attrs, _) = Prop.split props
+  HtmlTag.voidElement tag attrs
+
+// Document structure.
+/// The `<html>` element.
+public html : List (Prop.Prop 'e) -> Node.Node 'e
+let html props = felizEl "html" props
+
+/// The `<head>` element.
+public head : List (Prop.Prop 'e) -> Node.Node 'e
+let head props = felizEl "head" props
+
+/// The `<body>` element.
+public body : List (Prop.Prop 'e) -> Node.Node 'e
+let body props = felizEl "body" props
+
+/// The `<title>` element.
+public title : List (Prop.Prop 'e) -> Node.Node 'e
+let title props = felizEl "title" props
+
+/// The `<style>` element.
+public style : List (Prop.Prop 'e) -> Node.Node 'e
+let style props = felizEl "style" props
+
+/// The `<script>` element.
+public script : List (Prop.Prop 'e) -> Node.Node 'e
+let script props = felizEl "script" props
+
+/// The `<noscript>` element.
+public noscript : List (Prop.Prop 'e) -> Node.Node 'e
+let noscript props = felizEl "noscript" props
+
+// Sections.
+/// The `<main>` element.
+public main : List (Prop.Prop 'e) -> Node.Node 'e
+let main props = felizEl "main" props
+
+/// The `<header>` element.
+public header : List (Prop.Prop 'e) -> Node.Node 'e
+let header props = felizEl "header" props
+
+/// The `<footer>` element.
+public footer : List (Prop.Prop 'e) -> Node.Node 'e
+let footer props = felizEl "footer" props
+
+/// The `<nav>` element.
+public nav : List (Prop.Prop 'e) -> Node.Node 'e
+let nav props = felizEl "nav" props
+
+/// The `<article>` element.
+public article : List (Prop.Prop 'e) -> Node.Node 'e
+let article props = felizEl "article" props
+
+/// The `<section>` element.
+public section : List (Prop.Prop 'e) -> Node.Node 'e
+let section props = felizEl "section" props
+
+/// The `<aside>` element.
+public aside : List (Prop.Prop 'e) -> Node.Node 'e
+let aside props = felizEl "aside" props
+
+/// The `<address>` element.
+public address : List (Prop.Prop 'e) -> Node.Node 'e
+let address props = felizEl "address" props
+
+/// The `<h1>` element.
+public h1 : List (Prop.Prop 'e) -> Node.Node 'e
+let h1 props = felizEl "h1" props
+
+/// The `<h2>` element.
+public h2 : List (Prop.Prop 'e) -> Node.Node 'e
+let h2 props = felizEl "h2" props
+
+/// The `<h3>` element.
+public h3 : List (Prop.Prop 'e) -> Node.Node 'e
+let h3 props = felizEl "h3" props
+
+/// The `<h4>` element.
+public h4 : List (Prop.Prop 'e) -> Node.Node 'e
+let h4 props = felizEl "h4" props
+
+/// The `<h5>` element.
+public h5 : List (Prop.Prop 'e) -> Node.Node 'e
+let h5 props = felizEl "h5" props
+
+/// The `<h6>` element.
+public h6 : List (Prop.Prop 'e) -> Node.Node 'e
+let h6 props = felizEl "h6" props
+
+// Grouping.
+/// The `<p>` element.
+public p : List (Prop.Prop 'e) -> Node.Node 'e
+let p props = felizEl "p" props
+
+/// The `<div>` element.
+public div : List (Prop.Prop 'e) -> Node.Node 'e
+let div props = felizEl "div" props
+
+/// The `<span>` element.
+public span : List (Prop.Prop 'e) -> Node.Node 'e
+let span props = felizEl "span" props
+
+/// The `<pre>` element.
+public pre : List (Prop.Prop 'e) -> Node.Node 'e
+let pre props = felizEl "pre" props
+
+/// The `<blockquote>` element.
+public blockquote : List (Prop.Prop 'e) -> Node.Node 'e
+let blockquote props = felizEl "blockquote" props
+
+/// The `<ol>` element.
+public ol : List (Prop.Prop 'e) -> Node.Node 'e
+let ol props = felizEl "ol" props
+
+/// The `<ul>` element.
+public ul : List (Prop.Prop 'e) -> Node.Node 'e
+let ul props = felizEl "ul" props
+
+/// The `<li>` element.
+public li : List (Prop.Prop 'e) -> Node.Node 'e
+let li props = felizEl "li" props
+
+/// The `<dl>` element.
+public dl : List (Prop.Prop 'e) -> Node.Node 'e
+let dl props = felizEl "dl" props
+
+/// The `<dt>` element.
+public dt : List (Prop.Prop 'e) -> Node.Node 'e
+let dt props = felizEl "dt" props
+
+/// The `<dd>` element.
+public dd : List (Prop.Prop 'e) -> Node.Node 'e
+let dd props = felizEl "dd" props
+
+/// The `<figure>` element.
+public figure : List (Prop.Prop 'e) -> Node.Node 'e
+let figure props = felizEl "figure" props
+
+/// The `<figcaption>` element.
+public figcaption : List (Prop.Prop 'e) -> Node.Node 'e
+let figcaption props = felizEl "figcaption" props
+
+// Text-level semantics.
+/// The `<a>` element.
+public a : List (Prop.Prop 'e) -> Node.Node 'e
+let a props = felizEl "a" props
+
+/// The `<em>` element.
+public em : List (Prop.Prop 'e) -> Node.Node 'e
+let em props = felizEl "em" props
+
+/// The `<strong>` element.
+public strong : List (Prop.Prop 'e) -> Node.Node 'e
+let strong props = felizEl "strong" props
+
+/// The `<small>` element.
+public small : List (Prop.Prop 'e) -> Node.Node 'e
+let small props = felizEl "small" props
+
+/// The `<code>` element.
+public code : List (Prop.Prop 'e) -> Node.Node 'e
+let code props = felizEl "code" props
+
+/// The `<cite>` element.
+public cite : List (Prop.Prop 'e) -> Node.Node 'e
+let cite props = felizEl "cite" props
+
+/// The `<q>` element.
+public q : List (Prop.Prop 'e) -> Node.Node 'e
+let q props = felizEl "q" props
+
+/// The `<abbr>` element.
+public abbr : List (Prop.Prop 'e) -> Node.Node 'e
+let abbr props = felizEl "abbr" props
+
+/// The `<time>` element.
+public time : List (Prop.Prop 'e) -> Node.Node 'e
+let time props = felizEl "time" props
+
+/// The `<mark>` element.
+public mark : List (Prop.Prop 'e) -> Node.Node 'e
+let mark props = felizEl "mark" props
+
+/// The `<del>` element.
+public del : List (Prop.Prop 'e) -> Node.Node 'e
+let del props = felizEl "del" props
+
+/// The `<ins>` element.
+public ins : List (Prop.Prop 'e) -> Node.Node 'e
+let ins props = felizEl "ins" props
+
+/// The `<sub>` element.
+public sub : List (Prop.Prop 'e) -> Node.Node 'e
+let sub props = felizEl "sub" props
+
+/// The `<sup>` element.
+public sup : List (Prop.Prop 'e) -> Node.Node 'e
+let sup props = felizEl "sup" props
+
+/// The `<kbd>` element.
+public kbd : List (Prop.Prop 'e) -> Node.Node 'e
+let kbd props = felizEl "kbd" props
+
+/// The `<samp>` element.
+public samp : List (Prop.Prop 'e) -> Node.Node 'e
+let samp props = felizEl "samp" props
+
+/// The `<var>` element.
+public var : List (Prop.Prop 'e) -> Node.Node 'e
+let var props = felizEl "var" props
+
+/// The `<b>` element.
+public b : List (Prop.Prop 'e) -> Node.Node 'e
+let b props = felizEl "b" props
+
+/// The `<i>` element.
+public i : List (Prop.Prop 'e) -> Node.Node 'e
+let i props = felizEl "i" props
+
+/// The `<u>` element.
+public u : List (Prop.Prop 'e) -> Node.Node 'e
+let u props = felizEl "u" props
+
+/// The `<s>` element.
+public s : List (Prop.Prop 'e) -> Node.Node 'e
+let s props = felizEl "s" props
+
+// Forms.
+/// The `<form>` element.
+public form : List (Prop.Prop 'e) -> Node.Node 'e
+let form props = felizEl "form" props
+
+/// The `<button>` element.
+public button : List (Prop.Prop 'e) -> Node.Node 'e
+let button props = felizEl "button" props
+
+/// The `<label>` element.
+public label : List (Prop.Prop 'e) -> Node.Node 'e
+let label props = felizEl "label" props
+
+/// The `<select>` element.
+public select : List (Prop.Prop 'e) -> Node.Node 'e
+let select props = felizEl "select" props
+
+/// The `<option>` element.
+public option : List (Prop.Prop 'e) -> Node.Node 'e
+let option props = felizEl "option" props
+
+/// The `<textarea>` element.
+public textarea : List (Prop.Prop 'e) -> Node.Node 'e
+let textarea props = felizEl "textarea" props
+
+/// The `<fieldset>` element.
+public fieldset : List (Prop.Prop 'e) -> Node.Node 'e
+let fieldset props = felizEl "fieldset" props
+
+/// The `<legend>` element.
+public legend : List (Prop.Prop 'e) -> Node.Node 'e
+let legend props = felizEl "legend" props
+
+// Tables.
+/// The `<table>` element.
+public table : List (Prop.Prop 'e) -> Node.Node 'e
+let table props = felizEl "table" props
+
+/// The `<thead>` element.
+public thead : List (Prop.Prop 'e) -> Node.Node 'e
+let thead props = felizEl "thead" props
+
+/// The `<tbody>` element.
+public tbody : List (Prop.Prop 'e) -> Node.Node 'e
+let tbody props = felizEl "tbody" props
+
+/// The `<tfoot>` element.
+public tfoot : List (Prop.Prop 'e) -> Node.Node 'e
+let tfoot props = felizEl "tfoot" props
+
+/// The `<tr>` element.
+public tr : List (Prop.Prop 'e) -> Node.Node 'e
+let tr props = felizEl "tr" props
+
+/// The `<th>` element.
+public th : List (Prop.Prop 'e) -> Node.Node 'e
+let th props = felizEl "th" props
+
+/// The `<td>` element.
+public td : List (Prop.Prop 'e) -> Node.Node 'e
+let td props = felizEl "td" props
+
+/// The `<caption>` element.
+public caption : List (Prop.Prop 'e) -> Node.Node 'e
+let caption props = felizEl "caption" props
+
+/// The `<colgroup>` element.
+public colgroup : List (Prop.Prop 'e) -> Node.Node 'e
+let colgroup props = felizEl "colgroup" props
+
+// Media.
+/// The `<picture>` element.
+public picture : List (Prop.Prop 'e) -> Node.Node 'e
+let picture props = felizEl "picture" props
+
+/// The `<video>` element.
+public video : List (Prop.Prop 'e) -> Node.Node 'e
+let video props = felizEl "video" props
+
+/// The `<audio>` element.
+public audio : List (Prop.Prop 'e) -> Node.Node 'e
+let audio props = felizEl "audio" props
+
+/// The `<canvas>` element.
+public canvas : List (Prop.Prop 'e) -> Node.Node 'e
+let canvas props = felizEl "canvas" props
+
+/// The `<map>` element (client-side image map).
+public map : List (Prop.Prop 'e) -> Node.Node 'e
+let map props = felizEl "map" props
+
+// Interactive and miscellaneous.
+/// The `<template>` element (plain; shadow roots come from `host`).
+public template : List (Prop.Prop 'e) -> Node.Node 'e
+let template props = felizEl "template" props
+
+/// The `<slot>` element for shadow DOM outlets.
+public slot : List (Prop.Prop 'e) -> Node.Node 'e
+let slot props = felizEl "slot" props
+
+/// The `<dialog>` element.
+public dialog : List (Prop.Prop 'e) -> Node.Node 'e
+let dialog props = felizEl "dialog" props
+
+/// The `<details>` element.
+public details : List (Prop.Prop 'e) -> Node.Node 'e
+let details props = felizEl "details" props
+
+/// The `<summary>` element.
+public summary : List (Prop.Prop 'e) -> Node.Node 'e
+let summary props = felizEl "summary" props
+
+// Void elements: attributes only; children and text props are dropped.
+/// The void `<area>` element.
+public area : List (Prop.Prop 'e) -> Node.Node 'e
+let area props = felizVoid HtmlTag.area props
+
+/// The void `<base>` element.
+public base : List (Prop.Prop 'e) -> Node.Node 'e
+let base props = felizVoid HtmlTag.base props
+
+/// The void `<br>` element.
+public br : List (Prop.Prop 'e) -> Node.Node 'e
+let br props = felizVoid HtmlTag.br props
+
+/// The void `<col>` element.
+public col : List (Prop.Prop 'e) -> Node.Node 'e
+let col props = felizVoid HtmlTag.col props
+
+/// The void `<embed>` element.
+public embed : List (Prop.Prop 'e) -> Node.Node 'e
+let embed props = felizVoid HtmlTag.embed props
+
+/// The void `<hr>` element.
+public hr : List (Prop.Prop 'e) -> Node.Node 'e
+let hr props = felizVoid HtmlTag.hr props
+
+/// The void `<img>` element.
+public img : List (Prop.Prop 'e) -> Node.Node 'e
+let img props = felizVoid HtmlTag.img props
+
+/// The void `<input>` element.
+public input : List (Prop.Prop 'e) -> Node.Node 'e
+let input props = felizVoid HtmlTag.input props
+
+/// The void `<link>` element.
+public link : List (Prop.Prop 'e) -> Node.Node 'e
+let link props = felizVoid HtmlTag.link props
+
+/// The void `<meta>` element.
+public meta : List (Prop.Prop 'e) -> Node.Node 'e
+let meta props = felizVoid HtmlTag.meta props
+
+/// The void `<source>` element.
+public source : List (Prop.Prop 'e) -> Node.Node 'e
+let source props = felizVoid HtmlTag.source props
+
+/// The void `<track>` element.
+public track : List (Prop.Prop 'e) -> Node.Node 'e
+let track props = felizVoid HtmlTag.track props
+
+/// The void `<wbr>` element.
+public wbr : List (Prop.Prop 'e) -> Node.Node 'e
+let wbr props = felizVoid HtmlTag.wbr props
+
+// Declarative shadow DOM.
+/// A shadow host from Feliz props: attributes go to the host element,
+/// children and text go into the shadow template.
+public host : HtmlTag.HtmlTag HtmlTag.Normal -> Html.Mode -> List (Prop.Prop 'e) -> Node.Node 'e
+let host tag mode props =
+  let (attrs, shadow) = Prop.split props
+  HtmlTag.element tag attrs [Html.shadowTemplate mode shadow]
+
+/// A shadow factory for slot-based composition: bakes host attributes
+/// and the shadow definition from props, then places light-DOM content
+/// beside the template so `<slot>` outlets pick it up.
+public define : HtmlTag.HtmlTag HtmlTag.Normal -> Html.Mode -> List (Prop.Prop 'e) -> Node.Node 'e -> Node.Node 'e
+let define tag mode props light =
+  let (attrs, shadow) = Prop.split props
+  HtmlTag.element tag attrs [Html.shadowTemplate mode shadow, light]

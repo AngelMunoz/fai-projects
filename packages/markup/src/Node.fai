@@ -1,0 +1,264 @@
+module Node
+
+/// A format-neutral element tag name, e.g. `div` or `my-widget`.
+/// Opaque: build with `tag`, read with `tagName`.
+/// Void/non-void classification is HTML knowledge and lives in the
+/// `html` package, so this core stays usable for other formats.
+public opaque type Tag =
+  | MkTag String
+
+/// An element attribute: a name plus its string value.
+/// Transparent so DSLs can build and inspect attributes freely.
+public type Attr = { name : String, value : String }
+
+/// A markup tree node parameterized by the effect row `'e` of its
+/// suspended subtrees. Building a node is always pure; forcing a
+/// `Suspend` thunk performs `'e` at that point.
+/// Sync DSLs build `Node {}`; effectful DSLs build richer rows.
+/// Opaque: build with the constructors below and consume with `fold`.
+public opaque type Node 'e =
+  | Element Tag (Array Attr) (Array (Node 'e))
+  | Text String
+  | Raw String
+  | Comment String
+  | Fragment (Array (Node 'e))
+  | Suspend (Unit -> Node 'e / 'e)
+
+/// Handlers that consume one node shape each; `fold` drives them bottom-up.
+/// `defer` wraps a suspended sub-fold: strict consumers force it with
+/// `fun thunk -> thunk ()`, while lazy consumers (streams) re-suspend it,
+/// so building the folded value stays pure either way.
+public type Folder 'a 'e = {
+  comment : String -> 'a,
+  defer : (Unit -> 'a / 'e) -> 'a / 'e,
+  element : Tag -> Array Attr -> Array 'a -> 'a,
+  fragment : Array 'a -> 'a,
+  raw : String -> 'a,
+  text : String -> 'a
+}
+
+/// Build a tag from any name. Total on purpose: openness to custom
+/// elements, SVG, and MathML is by design. Use the `html` package
+/// for validated void/non-void tags.
+public tag : String -> Tag
+let tag name = MkTag name
+example: tagName (tag "div") = "div"
+
+/// Read the name back out of a tag.
+public tagName : Tag -> String
+let tagName t =
+  match t with
+  | MkTag name -> name
+
+/// Build an attribute from a name and value.
+public attr : String -> String -> Attr
+let attr name value = { name = name, value = value }
+example: attr "class" "x" = { name = "class", value = "x" }
+
+/// Build an element from a tag, attributes, and children.
+public element : Tag -> List Attr -> List (Node 'e) -> Node 'e
+let element t attrs children = Element t (Array.fromList attrs) (Array.fromList children)
+
+/// Build a text node; renderers escape it.
+public text : String -> Node 'e
+let text value = Text value
+
+/// Build a raw node; renderers splice it without escaping.
+public raw : String -> Node 'e
+let raw value = Raw value
+
+/// Build a comment node.
+public comment : String -> Node 'e
+let comment value = Comment value
+
+/// Build a fragment (an ordered group of sibling nodes).
+public fragment : List (Node 'e) -> Node 'e
+let fragment nodes = Fragment (Array.fromList nodes)
+
+/// The empty fragment.
+public empty : Node 'e
+let empty = Fragment Array.empty
+
+/// Suspend a subtree behind a thunk. Building is pure; the thunk runs
+/// when a consumer (`fold`) forces it, performing `'e` at that point.
+public suspend : (Unit -> Node 'e / 'e) -> Node 'e
+let suspend thunk = Suspend thunk
+
+/// Append `child` to `target`. Elements and fragments absorb it;
+/// `Suspend` defers the append until forced; leaves (`Text`, `Raw`,
+/// `Comment`) form a fragment `[target, child]`, which renders the
+/// same as concatenation.
+public addChild : Node 'e -> Node 'e -> Node 'e
+let addChild child target =
+  match target with
+  | Element t attrs children -> Element t attrs (Array.push child children)
+  | Fragment nodes -> Fragment (Array.push child nodes)
+  | Suspend thunk -> Suspend (fun u -> addChild child (thunk ()))
+  | Text _ | Raw _ | Comment _ -> Fragment (Array.fromList [target, child])
+
+/// Append `attribute` to `target` when it is an element, deferring
+/// through `Suspend`. Anything else is returned unchanged: attributes
+/// only meaningfully attach to elements.
+public addAttr : Attr -> Node 'e -> Node 'e
+let addAttr attribute target =
+  match target with
+  | Element t attrs children -> Element t (Array.push attribute attrs) children
+  | Suspend thunk -> Suspend (fun u -> addAttr attribute (thunk ()))
+  | Text _ | Raw _ | Comment _ | Fragment _ -> target
+
+/// The children of an element or fragment; anything else (including
+/// an unforced `Suspend`) has none.
+public children : Node 'e -> Array (Node 'e)
+let children node =
+  match node with
+  | Element _ _ kids -> kids
+  | Fragment nodes -> nodes
+  | Text _ | Raw _ | Comment _ | Suspend _ -> Array.empty
+example: Array.length (children (element (tag "ul") [] [text "a", text "b"])) = 2
+example: Array.length (children (text "a")) = 0
+
+/// The attributes of an element; anything else has none.
+public attributes : Node 'e -> Array Attr
+let attributes node =
+  match node with
+  | Element _ attrs _ -> attrs
+  | Text _ | Raw _ | Comment _ | Fragment _ | Suspend _ -> Array.empty
+example: Array.length (attributes (addAttr (attr "id" "x") (element (tag "div") [] []))) = 1
+example: Array.length (attributes (text "a")) = 0
+
+/// The tag of an element, if this node is one.
+public tagOf : Node 'e -> Option Tag
+let tagOf node =
+  match node with
+  | Element t _ _ -> Some t
+  | Text _ | Raw _ | Comment _ | Fragment _ | Suspend _ -> None
+example: tagOf (text "a") = None
+
+/// Transform every node bottom-up: children first, then `f` on the
+/// rebuilt node. Suspended subtrees map after forcing, behind a new
+/// suspension, so building stays pure. Replacing a `Suspend` with `f`
+/// drops its thunk, like replacing any other subtree.
+public map : (Node 'e -> Node 'e) -> Node 'e -> Node 'e
+let map f node =
+  match node with
+  | Element t attrs kids -> f (Element t attrs (Array.map (map f) kids))
+  | Fragment nodes -> f (Fragment (Array.map (map f) nodes))
+  | Suspend thunk -> f (Suspend (fun u -> map f (thunk ())))
+  | Text _ | Raw _ | Comment _ -> f node
+
+/// Consume a tree bottom-up with one handler per shape.
+/// `Suspend` thunks are forced through the `defer` handler, so strict
+/// consumers run effects during the fold while lazy consumers
+/// (streams) re-suspend them.
+public fold : Folder 'a 'e -> Node 'e -> 'a / 'e
+let fold folder node =
+  match node with
+  | Element t attrs kids -> folder.element t attrs (Array.map (fold folder) kids)
+  | Text value -> folder.text value
+  | Raw value -> folder.raw value
+  | Comment value -> folder.comment value
+  | Fragment nodes -> folder.fragment (Array.map (fold folder) nodes)
+  | Suspend thunk -> folder.defer (fun u -> fold folder (thunk ()))
+
+countFolder : Folder Int 'e
+let countFolder = {
+  comment = fun _ -> 1,
+  defer = fun thunk -> thunk (),
+  element = fun _ _ kids -> 1 + Array.foldl (+) 0 kids,
+  fragment = fun kids -> Array.foldl (+) 0 kids,
+  raw = fun _ -> 1,
+  text = fun _ -> 1
+}
+example: fold countFolder (text "hi") = 1
+example: fold countFolder (element (tag "div") [] [text "a", comment "c"]) = 3
+example: fold countFolder (suspend (fun u -> text "x")) = 1
+example: fold countFolder (addChild (text "c") (fragment [text "a", text "b"])) = 3
+
+textOfFolder : Folder String 'e
+let textOfFolder = {
+  comment = fun _ -> "",
+  defer = fun thunk -> thunk (),
+  element = fun _ _ kids -> String.join "" (Array.toList kids),
+  fragment = fun kids -> String.join "" (Array.toList kids),
+  raw = fun value -> value,
+  text = fun value -> value
+}
+example: fold textOfFolder (addChild (text "b") (text "a")) = "ab"
+example: fold textOfFolder (addChild (text "b") (suspend (fun u -> text "a"))) = "ab"
+
+attrCountFolder : Folder Int 'e
+let attrCountFolder = {
+  comment = fun _ -> 0,
+  defer = fun thunk -> thunk (),
+  element = fun _ attrs kids -> Array.length attrs + Array.foldl (+) 0 kids,
+  fragment = fun kids -> Array.foldl (+) 0 kids,
+  raw = fun _ -> 0,
+  text = fun _ -> 0
+}
+
+markDiv : Node 'e -> Node 'e
+let markDiv node =
+  match tagOf node with
+  | Some t -> if tagName t = "div" then addAttr (attr "class" "hit") node else node
+  | None -> node
+example: fold attrCountFolder (map markDiv (element (tag "div") [] [
+  element (tag "span") [] []
+])) = 1
+
+collectThunks : Node 'e -> List (Unit -> Node 'e / 'e)
+let collectThunks node =
+  match node with
+  | Element _ _ kids -> Array.foldl collectKid [] kids
+  | Fragment nodes -> Array.foldl collectKid [] nodes
+  | Suspend thunk -> [thunk]
+  | Text _ -> []
+  | Raw _ -> []
+  | Comment _ -> []
+
+collectKid : List (Unit -> Node 'e / 'e) -> Node 'e -> List (Unit -> Node 'e / 'e)
+let collectKid acc kid = List.append acc (collectThunks kid)
+
+graftKid : Array (Node { }) * List (Node { }) -> Node 'e -> Array (Node { }) * List (Node { })
+let graftKid pair kid =
+  let (done, rest) = pair
+  let (kid2, rest2) = graft kid rest
+  (Array.push kid2 done, rest2)
+
+graftKids : Array (Node 'e) -> List (Node { }) -> Array (Node { }) * List (Node { })
+let graftKids kids fruits = Array.foldl graftKid (Array.empty, fruits) kids
+
+// Rebuild a tree with resolved fruits grafted in place of suspensions,
+// consuming fruits in the same document order `collectThunks` produced
+// them. Every arm builds a pure node, so the result is `Node {}`.
+graft : Node 'e -> List (Node { }) -> Node { } * List (Node { })
+let graft node fruits =
+  match node with
+  | Element t attrs kids ->
+    let (kids2, rest) = graftKids kids fruits
+    (Element t attrs kids2, rest)
+  | Fragment nodes ->
+    let (nodes2, rest) = graftKids nodes fruits
+    (Fragment nodes2, rest)
+  | Suspend _ ->
+    match fruits with
+    | fruit :: rest -> (fruit, rest)
+    | [] -> (empty, [])
+  | Text value -> (Text value, fruits)
+  | Raw value -> (Raw value, fruits)
+  | Comment value -> (Comment value, fruits)
+
+resolveInScope : Concurrency -> Node 'e -> Nursery -> Node { } / { Concurrency | 'e }
+let resolveInScope c node nursery =
+  let thunks = collectThunks node
+  let tasks = List.map (fun thunk -> c.spawn nursery thunk) thunks
+  let fruits = List.map (fun task -> resolvePar c (c.await task)) tasks
+  let (resolved, _) = graft node fruits
+  resolved
+
+/// Force every suspension in a tree concurrently and return the
+/// fully-resolved pure tree. Thunks run in parallel tasks within one
+/// scope (plus a nested scope per level for nested suspensions), so
+/// sibling waits overlap instead of adding up; results graft back in
+/// document order, so output matches sequential forcing exactly.
+public resolvePar : Concurrency -> Node 'e -> Node { } / { Concurrency | 'e }
+let resolvePar c node = c.scope (resolveInScope c node)

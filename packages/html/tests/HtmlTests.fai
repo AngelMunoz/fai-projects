@@ -1,0 +1,114 @@
+module HtmlTests
+
+import markup.Node as Node
+
+renderTag : String -> List Node.Attr -> List (Node.Node { }) -> String
+let renderTag name attrs kids =
+  match HtmlTag.tag name with
+  | Some t -> Html.render (HtmlTag.element t attrs kids)
+  | None -> "<BAD-TAG>"
+
+renderVoid : String -> List Node.Attr -> String
+let renderVoid name attrs =
+  match HtmlTag.voidTag name with
+  | Some t -> Html.render (HtmlTag.voidElement t attrs)
+  | None -> "<BAD-VOID>"
+
+buildTag : String -> List Node.Attr -> List (Node.Node { }) -> Node.Node { }
+let buildTag name attrs kids =
+  match HtmlTag.tag name with
+  | Some t -> HtmlTag.element t attrs kids
+  | None -> Node.text "BAD"
+
+let validatesTagNames _ = Expect.all [
+  Expect.equal identity "<div></div>" (renderTag "div" [] []),
+  Expect.equal identity "<BAD-TAG>" (renderTag "img" [] []),
+  Expect.equal identity "<BAD-TAG>" (renderTag "IMG" [] []),
+  Expect.equal identity "<BAD-TAG>" (renderTag "" [] []),
+  Expect.equal identity "<my-widget></my-widget>" (renderTag "my-widget" [] [])
+]
+
+let resolvesVoidTags _ = Expect.all [
+  Expect.equal identity "<br>" (renderVoid "BR" []),
+  Expect.equal identity "<img>" (renderVoid "img" []),
+  Expect.equal identity "<BAD-VOID>" (renderVoid "div" [])
+]
+
+let classifiesVoidness _ = Expect.all [
+  Expect.equal identity "void" (if HtmlTag.isVoid HtmlTag.img then "void" else "normal"),
+  Expect.equal identity "void" (if HtmlTag.isVoid HtmlTag.br then "void" else "normal"),
+  Expect.equal identity "normal" (if HtmlTag.isVoidName "div" then "void" else "normal"),
+  Expect.equal identity "void" (if HtmlTag.isVoidName "HR" then "void" else "normal")
+]
+
+let rendersVoidElements _ = Expect.all [
+  Expect.equal identity "<img src=\"x\" alt=\"y\">" (Html.render (HtmlTag.voidElement HtmlTag.img [
+    Node.attr "src" "x",
+    Node.attr "alt" "y"
+  ])),
+  Expect.equal identity "<br>" (Html.render (HtmlTag.voidElement HtmlTag.br []))
+]
+
+let dropsForeignVoidChildren _ = Expect.all [
+  Expect.equal identity "<img>" (Html.render (Node.element (Node.tag "img") [] [
+    Node.text "dropped"
+  ])),
+  Expect.equal identity "<IMG>" (Html.render (Node.element (Node.tag "IMG") [] [
+    Node.text "dropped"
+  ]))
+]
+
+let rendersNestedAndEscapes _ =
+  let tree = buildTag "div" [Node.attr "title" "a\"b&c"] [Node.text "x<y&z", Node.raw "<br>"]
+  Expect.equal identity "<div title=\"a&quot;b&amp;c\">x&lt;y&amp;z<br></div>" (Html.render tree)
+
+let rendersOtherShapes _ = Expect.all [
+  Expect.equal identity "<!--n-->" (Html.render (Node.comment "n")),
+  Expect.equal identity "ab" (Html.render (Node.fragment [Node.text "a", Node.text "b"])),
+  Expect.equal identity "<p>late</p>" (renderTag "p" [] [Node.suspend (fun u -> Node.text "late")])
+]
+
+let streamsChunks _ =
+  let tree = buildTag "div" [] [
+    Node.text "a",
+    Node.suspend (fun u -> Node.text "b"),
+    HtmlTag.voidElement HtmlTag.br []
+  ]
+  match Stream.toList (Html.renderStream tree) with
+  | Ok chunks -> Expect.equal identity "<div>ab<br></div>" (String.join "" chunks)
+  | Err message -> Expect.equal identity "stream failed" message
+
+let rendersShadowTemplates _ = Expect.all [
+  Expect.equal identity "<template shadowrootmode=\"open\">x</template>" (Html.render (Html.shadowTemplate Html.Open [
+    Node.text "x"
+  ])),
+  Expect.equal identity "<template shadowrootmode=\"closed\"></template>" (Html.render (Html.shadowTemplate Html.Closed []))
+]
+
+let exposesFolders _ =
+  let tree = buildTag "div" [
+    Node.attr "id" "f"
+  ] [Node.text "a<b", HtmlTag.voidElement HtmlTag.br []]
+  let strict = Node.fold Html.renderFolder tree
+  let streamed =
+    match Stream.toList (Node.fold Html.streamFolder tree) with
+    | Ok chunks -> String.join "" chunks
+    | Err message -> message
+  Expect.all [
+    Expect.equal identity "<div id=\"f\">a&lt;b<br></div>" strict,
+    Expect.equal identity "<div id=\"f\">a&lt;b<br></div>" streamed
+  ]
+
+tests : Test.Suite Test.Context { }
+let tests = Test.describe "Html" [
+  Test.test "tag validates normal names and rejects void and blank" validatesTagNames,
+  Test.test "voidTag resolves void names case-insensitively" resolvesVoidTags,
+  Test.test "isVoid and isVoidName classify tags" classifiesVoidness,
+  Test.test "renders void elements without a close tag" rendersVoidElements,
+  Test.test "drops children of foreign-built void tags" dropsForeignVoidChildren,
+  Test.test "renders nested trees and escapes text and attributes" rendersNestedAndEscapes,
+  Test.test "renders comments fragments and suspended nodes" rendersOtherShapes,
+  Test.test "renderStream emits chunks lazily" streamsChunks,
+  Test.test "renders open and closed shadow templates" rendersShadowTemplates,
+  Test.test "exposes renderFolder and streamFolder for direct folds" exposesFolders
+]

@@ -23,3 +23,11 @@ with = { path = "packages/errorhandling" }
 [[overrides]]
 replace = { git = "https://github.com/AngelMunoz/fai-projects.git", subdir = "packages/platform" }
 with = { path = "packages/platform" }
+
+[[overrides]]
+replace = { git = "https://github.com/AngelMunoz/fai-projects.git", subdir = "packages/markup" }
+with = { path = "packages/markup" }
+
+[[overrides]]
+replace = { git = "https://github.com/AngelMunoz/fai-projects.git", subdir = "packages/html" }
+with = { path = "packages/html" }

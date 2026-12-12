@@ -1,0 +1,197 @@
+module Prop
+
+import markup.Node as Node
+
+/// One entry of a Feliz property list: an attribute, child nodes, or text.
+/// Tag functions partition a list of these into attributes and children.
+/// Opaque: build with the constructors below; `split` consumes them.
+public opaque type Prop 'e =
+  | AttrP Node.Attr
+  | ChildrenP (List (Node.Node 'e))
+  | TextP String
+
+/// Partition a property list into attributes and child nodes, in order.
+/// `text` props become text nodes; attribute props contribute no children.
+public split : List (Prop 'e) -> List Node.Attr * List (Node.Node 'e)
+let split props =
+  match props with
+  | [] -> ([], [])
+  | AttrP a :: rest ->
+    let (attrs, kids) = split rest
+    ((a :: attrs), kids)
+  | ChildrenP ks :: rest ->
+    let (attrs, kids) = split rest
+    (attrs, List.append ks kids)
+  | TextP value :: rest ->
+    let (attrs, kids) = split rest
+    (attrs, Node.text value :: kids)
+
+/// Child nodes inside a property list.
+public children : List (Node.Node 'e) -> Prop 'e
+let children kids = ChildrenP kids
+
+/// Text inside a property list.
+public text : String -> Prop 'e
+let text value = TextP value
+
+/// A custom `name="value"` attribute.
+public custom : String -> String -> Prop 'e
+let custom name value = AttrP (Node.attr name value)
+
+/// The `class` attribute.
+public className : String -> Prop 'e
+let className value = AttrP (Node.attr "class" value)
+
+/// The `id` attribute.
+public id : String -> Prop 'e
+let id value = AttrP (Node.attr "id" value)
+
+/// The `style` attribute.
+public style : String -> Prop 'e
+let style value = AttrP (Node.attr "style" value)
+
+/// The `href` attribute.
+public href : String -> Prop 'e
+let href value = AttrP (Node.attr "href" value)
+
+/// The `src` attribute.
+public src : String -> Prop 'e
+let src value = AttrP (Node.attr "src" value)
+
+/// The `alt` attribute.
+public alt : String -> Prop 'e
+let alt value = AttrP (Node.attr "alt" value)
+
+/// The `title` attribute.
+public title : String -> Prop 'e
+let title value = AttrP (Node.attr "title" value)
+
+/// The `type` attribute.
+public type_ : String -> Prop 'e
+let type_ value = AttrP (Node.attr "type" value)
+
+/// The `value` attribute.
+public value : String -> Prop 'e
+let value value = AttrP (Node.attr "value" value)
+
+/// The `placeholder` attribute.
+public placeholder : String -> Prop 'e
+let placeholder value = AttrP (Node.attr "placeholder" value)
+
+/// The `for` attribute of a `<label>`.
+public htmlFor : String -> Prop 'e
+let htmlFor value = AttrP (Node.attr "for" value)
+
+/// The `target` attribute.
+public target : String -> Prop 'e
+let target value = AttrP (Node.attr "target" value)
+
+/// The `rel` attribute.
+public rel : String -> Prop 'e
+let rel value = AttrP (Node.attr "rel" value)
+
+/// The `width` attribute.
+public width : String -> Prop 'e
+let width value = AttrP (Node.attr "width" value)
+
+/// The `height` attribute.
+public height : String -> Prop 'e
+let height value = AttrP (Node.attr "height" value)
+
+/// The `charset` attribute.
+public charset : String -> Prop 'e
+let charset value = AttrP (Node.attr "charset" value)
+
+/// The `content` attribute.
+public content : String -> Prop 'e
+let content value = AttrP (Node.attr "content" value)
+
+/// The `name` attribute.
+public name : String -> Prop 'e
+let name value = AttrP (Node.attr "name" value)
+
+/// The `action` attribute.
+public action : String -> Prop 'e
+let action value = AttrP (Node.attr "action" value)
+
+/// The `method` attribute.
+public method : String -> Prop 'e
+let method value = AttrP (Node.attr "method" value)
+
+/// The `slot` attribute assigning light-DOM content to a shadow slot.
+public slot : String -> Prop 'e
+let slot value = AttrP (Node.attr "slot" value)
+
+/// The `download` attribute.
+public download : String -> Prop 'e
+let download value = AttrP (Node.attr "download" value)
+
+/// The `cite` attribute.
+public cite : String -> Prop 'e
+let cite value = AttrP (Node.attr "cite" value)
+
+/// The `datetime` attribute.
+public datetime : String -> Prop 'e
+let datetime value = AttrP (Node.attr "datetime" value)
+
+/// The `rows` attribute.
+public rows : String -> Prop 'e
+let rows value = AttrP (Node.attr "rows" value)
+
+/// The `cols` attribute.
+public cols : String -> Prop 'e
+let cols value = AttrP (Node.attr "cols" value)
+
+/// An integer-valued attribute such as `tabindex`.
+public intProp : String -> Int -> Prop 'e
+let intProp name value = AttrP (Node.attr name (Int.toString value))
+
+/// The `tabindex` attribute.
+public tabindex : Int -> Prop 'e
+let tabindex value = intProp "tabindex" value
+
+/// The `colspan` attribute.
+public colspan : Int -> Prop 'e
+let colspan value = intProp "colspan" value
+
+/// The `rowspan` attribute.
+public rowspan : Int -> Prop 'e
+let rowspan value = intProp "rowspan" value
+
+/// The `start` attribute of an `<ol>`.
+public start : Int -> Prop 'e
+let start value = intProp "start" value
+
+/// A boolean attribute: a one-prop list when true, `[]` when false,
+/// so absent flags vanish instead of rendering `name="false"`.
+/// Append the result to the property list.
+public flag : String -> Bool -> List (Prop 'e)
+let flag name enabled = if enabled then [AttrP (Node.attr name name)] else []
+
+/// The `disabled` boolean attribute.
+public disabled : Bool -> List (Prop 'e)
+let disabled enabled = flag "disabled" enabled
+
+/// The `checked` boolean attribute.
+public checked : Bool -> List (Prop 'e)
+let checked enabled = flag "checked" enabled
+
+/// The `selected` boolean attribute.
+public selected : Bool -> List (Prop 'e)
+let selected enabled = flag "selected" enabled
+
+/// The `required` boolean attribute.
+public required : Bool -> List (Prop 'e)
+let required enabled = flag "required" enabled
+
+/// The `multiple` boolean attribute.
+public multiple : Bool -> List (Prop 'e)
+let multiple enabled = flag "multiple" enabled
+
+/// The `readonly` boolean attribute.
+public readonly : Bool -> List (Prop 'e)
+let readonly enabled = flag "readonly" enabled
+
+/// The `autofocus` boolean attribute.
+public autofocus : Bool -> List (Prop 'e)
+let autofocus enabled = flag "autofocus" enabled

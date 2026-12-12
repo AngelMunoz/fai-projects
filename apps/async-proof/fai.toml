@@ -1,0 +1,12 @@
+manifest-version = 1
+
+[package]
+name = "async-proof"
+version = "0.1.0"
+publish = false
+fai-version = "^0.1.0"
+description = "End-to-end proof: real Concurrency effects through Suspend and renderStream"
+
+[dependencies]
+html = { git = "https://github.com/AngelMunoz/fai-projects.git", subdir = "packages/html", version = "^0.1.0" }
+markup = { git = "https://github.com/AngelMunoz/fai-projects.git", subdir = "packages/markup", version = "^0.1.0" }

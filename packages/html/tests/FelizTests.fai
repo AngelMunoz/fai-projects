@@ -1,0 +1,65 @@
+module FelizTests
+
+import markup.Node as Node
+
+renderHost : String -> Html.Mode -> List (Prop.Prop { }) -> String
+let renderHost name mode props =
+  match HtmlTag.tag name with
+  | Some t -> Html.render (Feliz.host t mode props)
+  | None -> "<BAD-HOST>"
+
+renderDefined : String -> Html.Mode -> List (Prop.Prop { }) -> Node.Node { } -> String
+let renderDefined name mode props light =
+  match HtmlTag.tag name with
+  | Some t -> Html.render (Feliz.define t mode props light)
+  | None -> "<BAD-HOST>"
+
+let partitionsProps _ =
+  let tree = Feliz.div [Prop.id "x", Prop.text "a", Prop.children [Feliz.span [Prop.text "c"]]]
+  Expect.equal identity "<div id=\"x\">a<span>c</span></div>" (Html.render tree)
+
+let dropsVoidChildren _ =
+  let tree = Feliz.img [Prop.src "x", Prop.text "dropped", Prop.children [Node.text "y"]]
+  Expect.equal identity "<img src=\"x\">" (Html.render tree)
+
+let boolFlags _ = Expect.all [
+  Expect.equal identity "<input type=\"checkbox\" checked=\"checked\">" (Html.render (Feliz.input (List.append [
+    Prop.type_ "checkbox"
+  ] (Prop.checked true)))),
+  Expect.equal identity "<button></button>" (Html.render (Feliz.button (Prop.disabled false)))
+]
+
+let shadowHost _ =
+  Expect.equal identity "<x-badge id=\"b\"><template shadowrootmode=\"open\"><slot name=\"body\"></slot></template></x-badge>" (renderHost "x-badge" Html.Open [
+    Prop.id "b",
+    Prop.children [Feliz.slot [Prop.name "body"]]
+  ])
+
+let shadowDefine _ =
+  let props = [Prop.className "card", Prop.children [Feliz.slot [Prop.name "body"]]]
+  let light = Feliz.p [Prop.slot "body", Prop.text "Light"]
+  Expect.equal identity "<x-card class=\"card\"><template shadowrootmode=\"open\"><slot name=\"body\"></slot></template><p slot=\"body\">Light</p></x-card>" (renderDefined "x-card" Html.Open props light)
+
+// Parity page: the identical tree and expected string as the Tags
+// parity test, built here from Feliz props (see DslTests).
+let parityPage _ =
+  let page = Feliz.div [
+    Prop.id "page",
+    Prop.className "wrap",
+    Prop.children [
+      Feliz.h1 [Prop.text "Title"],
+      Feliz.p [Prop.text "Hello ", Prop.children [Feliz.strong [Prop.text "world"]]],
+      Feliz.img [Prop.src "a.png", Prop.alt "a"]
+    ]
+  ]
+  Expect.equal identity "<div id=\"page\" class=\"wrap\"><h1>Title</h1><p>Hello <strong>world</strong></p><img src=\"a.png\" alt=\"a\"></div>" (Html.render page)
+
+tests : Test.Suite Test.Context { }
+let tests = Test.describe "HtmlFeliz" [
+  Test.test "partitions props into attrs and children" partitionsProps,
+  Test.test "void tags drop children and text props" dropsVoidChildren,
+  Test.test "boolean flags render or vanish" boolFlags,
+  Test.test "shadow host splits props into host and shadow" shadowHost,
+  Test.test "shadow define composes slots with light DOM" shadowDefine,
+  Test.test "renders the parity page" parityPage
+]

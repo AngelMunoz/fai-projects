@@ -1,0 +1,97 @@
+module Html
+
+import markup.Escape as Escape
+import markup.Node as Node
+
+/// Entity replacements for element text: `&`, `<`, `>`.
+/// Listed `&`-first so later replacements are not double-escaped.
+public textRules : List Escape.Rule
+let textRules = [Escape.rule '&' "&amp;", Escape.rule '<' "&lt;", Escape.rule '>' "&gt;"]
+
+/// Entity replacements for attribute values: `&`, `"`.
+public attrRules : List Escape.Rule
+let attrRules = [Escape.rule '&' "&amp;", Escape.rule '"' "&quot;"]
+
+renderAttr : Node.Attr -> String
+let renderAttr a = " " ++ a.name ++ "=\"" ++ Escape.escapeWith attrRules a.value ++ "\""
+
+renderAttrs : Array Node.Attr -> String
+let renderAttrs attrs = String.join "" (List.map renderAttr (Array.toList attrs))
+
+openTag : Node.Tag -> Array Node.Attr -> String
+let openTag t attrs = "<" ++ Node.tagName t ++ renderAttrs attrs ++ ">"
+
+/// Strict HTML folder for `Node.fold`. Exposed so consumers can compose
+/// custom folds without duplicating HTML escaping or void-element rules.
+public renderFolder : Node.Folder String 'e
+let renderFolder = {
+  comment = fun value -> "<!--" ++ value ++ "-->",
+  defer = fun thunk -> thunk (),
+  element = fun t attrs kids ->
+    if HtmlTag.isVoidName (Node.tagName t) then
+      openTag t attrs
+    else
+      openTag t attrs ++ String.join "" (Array.toList kids) ++ "</" ++ Node.tagName t ++ ">",
+  fragment = fun kids -> String.join "" (Array.toList kids),
+  raw = fun value -> value,
+  text = fun value -> Escape.escapeWith textRules value
+}
+
+/// Render any node tree to an HTML string.
+/// Accepts pure or effectful nodes from any DSL: void tags render without
+/// a close tag and their children are dropped, so even foreign-built trees
+/// stay valid. Pure trees render with no effects; suspended subtrees force
+/// inline during the fold.
+public render : Node.Node 'e -> String / 'e
+let render node = Node.fold renderFolder node
+example: render (HtmlTag.voidElement HtmlTag.img [Node.attr "src" "x"]) = "<img src=\"x\">"
+example: render (Node.element (Node.tag "img") [] [Node.text "dropped"]) = "<img>"
+
+concatStreams : Array (Stream String 'e) -> Stream String 'e
+let concatStreams streams = Array.foldl Stream.append Stream.empty streams
+
+/// Streaming HTML folder for `Node.fold`. Emits chunks lazily through
+/// `Stream.defer`, exposed for custom fold composition.
+public streamFolder : Node.Folder (Stream String 'e) 'e
+let streamFolder = {
+  comment = fun value -> Stream.singleton ("<!--" ++ value ++ "-->"),
+  defer = Stream.defer,
+  element = fun t attrs kids ->
+    if HtmlTag.isVoidName (Node.tagName t) then
+      Stream.singleton (openTag t attrs)
+    else
+      Stream.cons (openTag t attrs) (Stream.append (concatStreams kids) (Stream.singleton ("</" ++ Node.tagName t ++ ">"))),
+  fragment = fun kids -> concatStreams kids,
+  raw = fun value -> Stream.singleton value,
+  text = fun value -> Stream.singleton (Escape.escapeWith textRules value)
+}
+
+/// Render any node tree to a lazy chunk stream.
+/// Building the stream performs no effects; suspended subtrees run as
+/// chunks are pulled. The `/ 'e` row is a conservative bound inherited
+/// from `fold`, not work done up front.
+public renderStream : Node.Node 'e -> Stream String 'e / 'e
+let renderStream node = Node.fold streamFolder node
+example: Stream.toList (renderStream (Node.text "a")) = Ok ["a"]
+
+/// Declarative shadow DOM root mode: `open` roots are queryable from
+/// outside, `closed` roots are not.
+public type Mode =
+  | Open
+  | Closed
+
+modeValue : Mode -> String
+let modeValue mode =
+  match mode with
+  | Open -> "open"
+  | Closed -> "closed"
+
+/// A `<template shadowrootmode="...">` node: the primitive both DSLs
+/// use to build declarative shadow roots.
+public shadowTemplate : Mode -> List (Node.Node 'e) -> Node.Node 'e
+let shadowTemplate mode kids =
+  Node.element (Node.tag "template") [Node.attr "shadowrootmode" (modeValue mode)] kids
+example: render (shadowTemplate Open [
+  Node.text "x"
+]) = "<template shadowrootmode=\"open\">x</template>"
+example: render (shadowTemplate Closed []) = "<template shadowrootmode=\"closed\"></template>"
