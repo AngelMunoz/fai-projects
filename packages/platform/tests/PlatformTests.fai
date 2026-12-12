@@ -63,6 +63,12 @@ let findsHomeDirectories _ = Expect.all [
   Expect.isTrue "mac data dir ends in Application Support" (String.contains (pathText (Platform.localDataDirectoryWith fakeGet Platform.MacOs)) "Application Support")
 ]
 
+let findsShellProfiles _ = Expect.all [
+  Expect.isTrue "mac uses .zshrc" (String.contains (pathText (Platform.shellProfilePathWith fakeGet Platform.MacOs)) ".zshrc"),
+  Expect.isTrue "linux uses .bashrc" (String.contains (pathText (Platform.shellProfilePathWith fakeGet Platform.Linux)) ".bashrc"),
+  Expect.equal identity "<none>" (pathText (Platform.shellProfilePathWith fakeGet Platform.Windows))
+]
+
 tests : Test.Suite Test.Context { }
 let tests = Test.describe "Platform" [
   Test.test "parses system names" parsesSystemNames,
@@ -70,5 +76,6 @@ let tests = Test.describe "Platform" [
   Test.test "adds a PATH entry only once" addsPathEntryOnce,
   Test.test "marked block is idempotent" markedBlockIsIdempotent,
   Test.test "marked block handles CRLF" markedBlockHandlesCrLf,
-  Test.test "finds home directories" findsHomeDirectories
+  Test.test "finds home directories" findsHomeDirectories,
+  Test.test "finds shell profiles" findsShellProfiles
 ]

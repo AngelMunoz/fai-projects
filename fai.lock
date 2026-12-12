@@ -15,6 +15,17 @@ path = "apps/sandbox"
 path = "apps/sandbox"
 
 [[packages]]
+id = "p-39095de2a067663117eb59c07124eb4e07c934e3e7aea8f96430d8d00efad537"
+version = "0.1.0"
+manifest-fingerprint = "blake3:8d4d9845f0c51febce08357161db0f3805c630b3df7ded17ce646eb3846afe4b"
+
+[packages.logical]
+path = "packages/platform"
+
+[packages.source]
+path = "packages/platform"
+
+[[packages]]
 id = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
 version = "0.1.0"
 manifest-fingerprint = "blake3:321f46143d6be3c65bfd8e25dedc9b6b81357d1176dc200d91665f59bea146f9"
@@ -35,17 +46,6 @@ path = "packages/core"
 
 [packages.source]
 path = "packages/core"
-
-[[packages]]
-id = "p-c352aaee2bd3ca2de198f2a12f582426aa7fa09129dd7c62babdcf4379366f64"
-version = "0.1.0"
-manifest-fingerprint = "blake3:321f46143d6be3c65bfd8e25dedc9b6b81357d1176dc200d91665f59bea146f9"
-
-[packages.logical]
-path = "packages/platform"
-
-[packages.source]
-path = "packages/platform"
 
 [[graphs]]
 id = "g-8304c3ce54d9cb0e1d730de170c68f4f7276c7a4d4167eca8a916a05ba2fe565"
@@ -92,9 +92,17 @@ resolved-with = "0.1.0"
 id = "g-09631620a5717d13ba5f5af1737b572b6406d23242b8c81a5779023e2aec4587"
 root = "packages/platform"
 target = "aarch64-pc-windows-msvc"
-root-package = "p-c352aaee2bd3ca2de198f2a12f582426aa7fa09129dd7c62babdcf4379366f64"
-input-fingerprint = "blake3:9202590cf60e9dc9956c50552c9d3cd5e6c2584f95018ecbc7388e4f0eed6cac"
-packages = ["p-c352aaee2bd3ca2de198f2a12f582426aa7fa09129dd7c62babdcf4379366f64"]
-edges = []
+root-package = "p-39095de2a067663117eb59c07124eb4e07c934e3e7aea8f96430d8d00efad537"
+input-fingerprint = "blake3:ae9e2962453cc84aa04a145751d0b062194a80427beb9f4c18dee2e20898fa8a"
+packages = [
+    "p-39095de2a067663117eb59c07124eb4e07c934e3e7aea8f96430d8d00efad537",
+    "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
+]
 branches = []
 resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-39095de2a067663117eb59c07124eb4e07c934e3e7aea8f96430d8d00efad537"
+alias = "errorhandling"
+kind = "normal"
+to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"

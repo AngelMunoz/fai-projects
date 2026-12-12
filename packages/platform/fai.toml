@@ -6,3 +6,6 @@ version = "0.1.0"
 publish = false
 fai-version = "^0.1.0"
 description = "Operating system, architecture, home directory and environment helpers for CLI tools"
+
+[dependencies]
+errorhandling = { path = "../errorhandling" }

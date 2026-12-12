@@ -1,5 +1,8 @@
 module Platform
 
+import errorhandling.Options as Options
+import errorhandling.Results as Results
+
 /// The operating system a CLI tool is running on.
 /// `UnknownOs` keeps the raw system name so callers can still report it.
 public type Os =
@@ -202,21 +205,15 @@ let detectOs runner =
 public detectArch : Env -> Runner 'e -> Result Arch String / { Env | 'e }
 let detectArch env runner =
   if Path.nativeEncoding = "windows" then
-    match env.get "PROCESSOR_ARCHITECTURE" with
-    | Some name -> Ok (parseArchName name)
-    | None -> Err "PROCESSOR_ARCHITECTURE is not set"
+    env.get "PROCESSOR_ARCHITECTURE" |> Results.ofOption "PROCESSOR_ARCHITECTURE is not set" |> Results.map parseArchName
   else
     Result.map parseArchName (runner.run "uname" ["-m"])
 
 /// Detect both the operating system and the architecture.
 public detect : Env -> Runner 'e -> Result Info String / { Env | 'e }
 let detect env runner =
-  match detectOs runner with
-  | Err error -> Err error
-  | Ok os ->
-    match detectArch env runner with
-    | Err error -> Err error
-    | Ok arch -> Ok { arch = arch, os = os }
+  detectOs runner |> Results.bind (fun os ->
+    detectArch env runner |> Results.map (fun arch -> { arch = arch, os = os }))
 
 let pathFrom text =
   match Path.fromString text with
@@ -228,10 +225,7 @@ let childPath parent child =
   | Ok child -> Some (Path.join parent child)
   | Err _ -> None
 
-let lookupPath get name =
-  match get name with
-  | Some text -> pathFrom text
-  | None -> None
+let lookupPath get name = get name |> Option.andThen pathFrom
 
 /// The current user's home directory, when it can be found, using
 /// `get` to read variables. Windows reads `USERPROFILE`, other
@@ -256,16 +250,11 @@ let localDataDirectoryWith get os =
   match os with
   | Windows -> lookupPath get "LOCALAPPDATA"
   | MacOs ->
-    match homeDirectoryWith get os with
-    | Some home -> childPath home "Library/Application Support"
-    | None -> None
+    homeDirectoryWith get os |> Option.andThen (fun home ->
+      childPath home "Library/Application Support")
   | _ ->
-    match lookupPath get "XDG_DATA_HOME" with
-    | Some path -> Some path
-    | None ->
-      match homeDirectoryWith get os with
-      | Some home -> childPath home ".local/share"
-      | None -> None
+    lookupPath get "XDG_DATA_HOME" |> Options.orElseWith (fun _ ->
+      homeDirectoryWith get os |> Option.andThen (fun home -> childPath home ".local/share"))
 
 /// The per-user data directory an application can store state in.
 /// Windows reads `LOCALAPPDATA`, macOS uses `~/Library/Application Support`,
@@ -280,49 +269,48 @@ let localDataDirectory env os = localDataDirectoryWith env.get os
 public setUserVariable : Runner 'e -> Os -> String -> String -> Result Unit String / 'e
 let setUserVariable runner os name value =
   match os with
-  | Windows -> Result.map (fun _ -> ()) (runner.run "setx" [name, value])
+  | Windows -> Results.ignore (runner.run "setx" [name, value])
   | _ ->
     Err "user environment variables are only supported on Windows; use shell profile exports instead"
+
+let shellProfileName os =
+  match os with
+  | Windows -> None
+  | UnknownOs _ -> None
+  | MacOs -> Some ".zshrc"
+  | _ -> Some ".bashrc"
+
+/// The shell profile file exports belong in, if this `Os` has one,
+/// using `get` to read variables. macOS uses `.zshrc`, Linux and
+/// FreeBSD use `.bashrc`.
+public shellProfilePathWith : (String -> Option String / 'e) -> Os -> Option Path / 'e
+let shellProfilePathWith get os =
+  shellProfileName os |> Options.bind (fun name ->
+    homeDirectoryWith get os |> Option.andThen (fun home -> childPath home name))
 
 /// The shell profile file exports belong in, if this `Os` has one.
 /// macOS uses `.zshrc`, Linux and FreeBSD use `.bashrc`.
 public shellProfilePath : Env -> Os -> Option Path / { Env }
-let shellProfilePath env os =
-  match os with
-  | Windows -> None
-  | UnknownOs _ -> None
-  | MacOs ->
-    match homeDirectory env os with
-    | Some home -> childPath home ".zshrc"
-    | None -> None
-  | _ ->
-    match homeDirectory env os with
-    | Some home -> childPath home ".bashrc"
-    | None -> None
+let shellProfilePath env os = shellProfilePathWith env.get os
 
 /// Write `export` lines for `exports` into the shell profile, inside
 /// the marked block `name`, creating the file when it is missing.
 /// Running it again replaces the block instead of adding a second one.
 public ensureShellExports : { fs : FileSystem | _ } -> Env -> Os -> String -> List (String * String) -> Result Path String / { Env, FileSystem }
 let ensureShellExports env homeEnv os name exports =
-  match shellProfilePath homeEnv os with
-  | None -> Err ("no shell profile is known for " ++ osLabel os)
-  | Some profile ->
-    let existing =
-      match env.fs.readFile profile with
-      | Ok text -> Ok text
-      | Err error ->
-        if error.kind = FileSystem.NotFound then Ok "" else Err (FileSystem.errorToString error)
-    match existing with
-    | Err error -> Err error
-    | Ok text ->
-      let lines =
-        List.map (fun pair ->
-          match pair with
-          | (name, value) -> exportLine name value) exports
-      match env.fs.writeFile profile (ensureMarkedBlock name lines text) with
-      | Ok _ -> Ok profile
-      | Err error -> Err (FileSystem.errorToString error)
+  let readExisting profile =
+    match env.fs.readFile profile with
+    | Ok text -> Ok text
+    | Err error ->
+      if error.kind = FileSystem.NotFound then Ok "" else Err (FileSystem.errorToString error)
+  let lines =
+    List.map (fun pair ->
+      match pair with
+      | (name, value) -> exportLine name value) exports
+  shellProfilePath homeEnv os |> Results.ofOption ("no shell profile is known for " ++ osLabel os) |> Results.bind (fun profile ->
+    readExisting profile |> Results.bind (fun text ->
+      env.fs.writeFile profile (ensureMarkedBlock name lines text) |> Results.mapError FileSystem.errorToString |> Results.map (fun _ ->
+        profile)))
 
 let pathText path =
   match Path.toString path with
@@ -340,11 +328,11 @@ let createDirectoryLink env runner os target link =
   | Err error ->
     match os with
     | Windows ->
-      match (pathText link, pathText target) with
-      | (Ok linkText, Ok targetText) ->
-        Result.map (fun _ -> ()) (runner.run "cmd" ["/c", "mklink", "/J", linkText, targetText])
-      | (Err error, _) -> Err error
-      | (_, Err error) -> Err error
+      Results.map2 (fun linkText targetText ->
+        (linkText, targetText)) (pathText link) (pathText target) |> Results.bind (fun pair ->
+        match pair with
+        | (linkText, targetText) ->
+          Results.ignore (runner.run "cmd" ["/c", "mklink", "/J", linkText, targetText]))
     | _ -> Err (FileSystem.errorToString error)
 
 /// Replace the directory link at `link` so it points to `target`.
@@ -360,9 +348,8 @@ let replaceDirectoryLink env runner os target link =
       Err (FileSystem.errorToString error)
   | Ok metadata ->
     if metadata.kind = FileSystem.SymbolicLink then
-      match env.fs.removeDirectory link with
-      | Ok _ -> createDirectoryLink env runner os target link
-      | Err error -> Err (FileSystem.errorToString error)
+      env.fs.removeDirectory link |> Results.mapError FileSystem.errorToString |> Results.bind (fun _ ->
+        createDirectoryLink env runner os target link)
     else
       Err ("path already exists and is not a link: " ++ Path.display link)
 
@@ -374,6 +361,4 @@ let makeExecutable runner os path =
   match os with
   | Windows -> Ok ()
   | _ ->
-    match pathText path with
-    | Ok text -> Result.map (fun _ -> ()) (runner.run "chmod" ["+x", text])
-    | Err error -> Err error
+    pathText path |> Results.bind (fun text -> Results.ignore (runner.run "chmod" ["+x", text]))
