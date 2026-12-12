@@ -14,3 +14,7 @@ http_client = { git = "https://github.com/Krzysztof-Cieslak/fai.git", subdir = "
 json = { git = "https://github.com/Krzysztof-Cieslak/fai.git", subdir = "packages/json", version = "^0.1.0" }
 platform = { path = "../../packages/platform" }
 process = { git = "https://github.com/Krzysztof-Cieslak/fai.git", subdir = "packages/process", version = "^0.1.0" }
+
+[metadata.release]
+enabled = true
+smoke-args = ["--version", "--help"]

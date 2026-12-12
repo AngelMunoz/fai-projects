@@ -1,0 +1,51 @@
+module Cli
+
+import cli.Args as Args
+import errorhandling.Results as Results
+
+let ciParser =
+  Args.succeed (fun baseRef headRef githubOutput -> Commands.PlanCi {
+    baseRef = baseRef,
+    githubOutput = githubOutput,
+    headRef = headRef
+  }) |> Args.andMap (Args.optionWithDefault "" Args.string (Args.named "base" "Base git commit/ref for diff")) |> Args.andMap (Args.optionWithDefault "HEAD" Args.string (Args.named "head" "Head git commit/ref for diff")) |> Args.andMap (Args.flag (Args.named "github-output" "Emit GitHub Actions GITHUB_OUTPUT key=value lines"))
+
+let releaseParser =
+  Args.succeed (fun packages apps includeExisting githubOutput -> Commands.PlanRelease {
+    appsOverride = apps,
+    githubOutput = githubOutput,
+    includeExistingApps = includeExisting,
+    packagesOverride = packages
+  }) |> Args.andMap (Args.option Args.string (Args.named "packages" "Override space-separated package intents")) |> Args.andMap (Args.option Args.string (Args.named "apps" "Override space-separated app names")) |> Args.andMap (Args.flag (Args.named "include-existing-apps" "Include opted-in apps even if their version tag already exists")) |> Args.andMap (Args.flag (Args.named "github-output" "Emit GitHub Actions GITHUB_OUTPUT key=value lines"))
+
+/// CLI definition for the `monorepo` planner tool.
+public program : Args.Program Commands.Action
+let program =
+  let info =
+    Args.described "monorepo" "Fai monorepo CI and release planner" |> Args.version "monorepo 0.1.0"
+  Args.program info (Args.commands [
+    Args.command "ci" "Plan CI packages and affected apps from git diff + reverse deps" ciParser,
+    Args.command "release" "Plan untagged publishable libraries and opted-in apps" releaseParser
+  ])
+
+/// Parse raw arguments; no arguments prints help.
+public parseArgs : List String -> Result (Args.Outcome Commands.Action) Args.Error
+let parseArgs argv =
+  match argv with
+  | [] -> Args.help program |> Results.map Args.Help
+  | _ -> Args.parse program argv
+example: parseArgs [
+  "ci",
+  "--base",
+  "HEAD~1",
+  "--github-output"
+] = Ok (Args.Parsed (Commands.PlanCi { baseRef = "HEAD~1", githubOutput = true, headRef = "HEAD" }))
+example: parseArgs [
+  "release",
+  "--github-output"
+] = Ok (Args.Parsed (Commands.PlanRelease {
+  appsOverride = None,
+  githubOutput = true,
+  includeExistingApps = false,
+  packagesOverride = None
+}))

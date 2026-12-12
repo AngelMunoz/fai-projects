@@ -4,24 +4,24 @@ on:
   workflow_dispatch:
     inputs:
       intents:
-        description: "Space-separated fai publish intents (e.g. errorhandling=0.1.0 platform=0.1.0)"
-        required: true
+        description: "Space-separated fai publish intents (leave empty to auto-detect untagged packages)"
+        required: false
         type: string
-        default: "errorhandling=0.1.0 platform=0.1.0"
+        default: ""
       plan_only:
-        description: "Dry-run validation only (fai publish --plan); uncheck to tag and push"
+        description: "Dry-run validation only (local mirror); uncheck to tag and push"
         required: false
         type: boolean
         default: true
   workflow_call:
     inputs:
       intents:
-        description: "Space-separated fai publish intents (e.g. errorhandling=0.1.0 platform=0.1.0)"
+        description: "Space-separated fai publish intents (leave empty to auto-detect untagged packages)"
         required: false
         type: string
-        default: "errorhandling=0.1.0 platform=0.1.0"
+        default: ""
       plan_only:
-        description: "Dry-run validation only (fai publish --plan); false to tag and push"
+        description: "Dry-run validation only (local mirror); false to tag and push"
         required: false
         type: boolean
         default: true
@@ -53,13 +53,43 @@ jobs:
           sh "$RUNNER_TEMP/install.sh" --version "${FAI_VERSION}" --home "$HOME/.fai" --no-modify-path
           echo "$HOME/.fai/bin" >> "$GITHUB_PATH"
 
+      - name: Resolve publish intents
+        id: resolve
+        shell: bash
+        env:
+          INPUT_INTENTS: ${{ inputs.intents }}
+        run: |
+          if [ -n "${INPUT_INTENTS// /}" ]; then
+            INTENTS="$INPUT_INTENTS"
+          else
+            plan_out=$(fai run -p monorepo --locked --no-daemon -- release --github-output)
+            echo "$plan_out"
+            if ! printf '%s\n' "$plan_out" | grep -q '^fai_version='; then
+              echo "monorepo release planner failed"
+              exit 1
+            fi
+            INTENTS=$(printf '%s\n' "$plan_out" | awk -F= '/^package_intents=/ { sub(/^package_intents=/, ""); print; exit }')
+          fi
+
+          if [ -z "${INTENTS// /}" ]; then
+            echo "All publishable packages are already tagged; nothing to publish."
+            echo "has_intents=false" >> "$GITHUB_OUTPUT"
+            echo "intents=" >> "$GITHUB_OUTPUT"
+          else
+            echo "Resolved publish intents: ${INTENTS}"
+            echo "has_intents=true" >> "$GITHUB_OUTPUT"
+            echo "intents=${INTENTS}" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Configure Git identity
+        if: steps.resolve.outputs.has_intents == 'true'
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Verify workspace before publish
+        if: steps.resolve.outputs.has_intents == 'true'
         shell: bash
         run: |
           fai fmt --check
@@ -67,19 +97,15 @@ jobs:
           fai test --locked --no-daemon
 
       - name: Run fai publish
+        if: steps.resolve.outputs.has_intents == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          INTENTS: ${{ inputs.intents }}
+          INTENTS: ${{ steps.resolve.outputs.intents }}
           PLAN_ONLY: ${{ inputs.plan_only }}
         run: |
           set -f
           read -r -a intent_args <<< "$INTENTS"
-          if [ "${#intent_args[@]}" -eq 0 ]; then
-            echo "No publish intents provided"
-            exit 1
-          fi
-
           repo_lower="${GITHUB_REPOSITORY,,}"
 
           # Fai 0.1.0 validates dependent Git packages against remote tags, so

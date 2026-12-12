@@ -1,0 +1,330 @@
+module Planner
+
+import errorhandling.Options as Options
+import errorhandling.Require as Require
+import errorhandling.Results as Results
+import errorhandling.Traverse as Traverse
+import json.JsonEncode as JE
+import toml.Toml as Toml
+import toml.TomlDecode as TD
+
+/// Role of a workspace member based on its top-level folder.
+public type MemberKind =
+  | App
+  | Library
+  | Tool
+
+/// Opt-in release metadata read from `[metadata.release]` in `fai.toml`.
+public type ReleaseConfig = { enabled : Bool, smokeArgs : List String }
+
+/// Parsed workspace member manifest.
+public type Member = {
+  deps : List String,
+  dir : String,
+  kind : MemberKind,
+  name : String,
+  publish : Bool,
+  release : ReleaseConfig,
+  version : String
+}
+
+/// Root workspace metadata from `fai.toml`.
+public type RootConfig = { faiVersion : String, lockTargets : List String }
+
+/// Result of CI path + reverse-dependency planning.
+public type CiPlan = { apps : List Member, packages : List Member, runAllApps : Bool }
+
+/// Result of tag-vs-manifest release planning.
+public type ReleasePlan = {
+  apps : List Member,
+  faiVersion : String,
+  packageIntents : List String,
+  packages : List Member
+}
+
+/// Normalize a POSIX/Windows relative path by replacing `\` with `/` and resolving `.` and `..`.
+public normalizeRelPath : String -> String
+let normalizeRelPath raw =
+  let slashed = String.join "/" (String.split "\\" (String.trim raw))
+  let step acc segment =
+    if segment = "" || segment = "." then
+      acc
+    else if segment = ".." then
+      match acc with
+      | [] -> []
+      | _ :: rest -> rest
+    else
+      segment :: acc
+  let parts = List.foldl step [] (String.split "/" slashed)
+  String.join "/" (List.reverse parts)
+example: normalizeRelPath "apps/fanvm/../../packages/platform" = "packages/platform"
+example: normalizeRelPath "packages/platform/../errorhandling" = "packages/errorhandling"
+example: normalizeRelPath "./apps\\fanvm\\src\\Main.fai" = "apps/fanvm/src/Main.fai"
+
+let parseTomlDoc text =
+  Toml.parse text |> Results.mapError (fun err ->
+    "TOML parse error: " ++ err.message) |> Results.map Toml.value
+
+let decodeToml decoder value =
+  TD.decode decoder value |> Results.mapError (fun err -> "TOML decode error: " ++ err.message)
+
+let rootDecoder =
+  TD.succeed (fun faiVersion lockTargets -> {
+    faiVersion = faiVersion,
+    lockTargets = Option.withDefault [] lockTargets
+  }) |> TD.andMap (TD.field "toolchain" (TD.field "version" TD.string)) |> TD.andMap (TD.optionalField "lock-targets" (TD.list TD.string))
+
+/// Parse `[toolchain].version` and `lock-targets` from root `fai.toml`.
+public parseRootManifest : String -> Result RootConfig String
+let parseRootManifest text = parseTomlDoc text |> Results.bind (decodeToml rootDecoder)
+example: (match parseRootManifest "manifest-version = 1\nlock-targets = [\"x86_64-unknown-linux-gnu\"]\n\n[toolchain]\nversion = \"0.1.0\"\n" with
+| Ok cfg -> cfg.faiVersion = "0.1.0" && cfg.lockTargets = ["x86_64-unknown-linux-gnu"]
+| Err _ -> false)
+
+type RawDep =
+  | PathDep String
+  | SubdirDep String
+  | OtherDep
+
+let depDecoder =
+  TD.succeed (fun pathOpt subdirOpt ->
+    match (pathOpt, subdirOpt) with
+    | (Some path, _) -> PathDep path
+    | (None, Some subdir) -> SubdirDep subdir
+    | (None, None) ->
+      OtherDep) |> TD.andMap (TD.optionalField "path" TD.string) |> TD.andMap (TD.optionalField "subdir" TD.string)
+
+let defaultReleaseConfig = { enabled = false, smokeArgs = [] }
+
+let releaseConfigDecoder =
+  TD.succeed (fun enabled smokeArgs -> {
+    enabled = Option.withDefault false enabled,
+    smokeArgs = Option.withDefault ["--version", "--help"] smokeArgs
+  }) |> TD.andMap (TD.optionalField "enabled" TD.bool) |> TD.andMap (TD.optionalField "smoke-args" (TD.list TD.string))
+
+let metadataReleaseDecoder =
+  TD.optionalField "release" releaseConfigDecoder |> TD.map (Option.withDefault defaultReleaseConfig)
+
+let resolveRawDep memberDir dep =
+  match dep with
+  | PathDep rel -> Some (normalizeRelPath (memberDir ++ "/" ++ rel))
+  | SubdirDep subdir -> Some (normalizeRelPath subdir)
+  | OtherDep -> None
+
+let keepSome f items =
+  List.foldr (fun item acc ->
+    match f item with
+    | Some value -> value :: acc
+    | None -> acc) [] items
+
+let collectDeps memberDir depsOpt =
+  match depsOpt with
+  | None -> []
+  | Some entries ->
+    entries |> Dict.values |> keepSome (resolveRawDep memberDir) |> HashSet.fromList |> HashSet.toList |> List.sort
+
+let buildMember kind memberDir pkg depsOpt devDepsOpt metaOpt =
+  let (name, version, publish) = pkg
+  let normalDeps = collectDeps memberDir depsOpt
+  let devDeps = collectDeps memberDir devDepsOpt
+  let allDeps = List.append normalDeps devDeps |> HashSet.fromList |> HashSet.toList |> List.sort
+  {
+    deps = allDeps,
+    dir = normalizeRelPath memberDir,
+    kind = kind,
+    name = name,
+    publish = publish,
+    release = Option.withDefault defaultReleaseConfig metaOpt,
+    version = version
+  }
+
+let memberDecoder kind memberDir =
+  let packageDecoder =
+    TD.succeed (fun name version publishOpt ->
+      (name, version, Option.withDefault true publishOpt)) |> TD.andMap (TD.field "name" TD.string) |> TD.andMap (TD.field "version" TD.string) |> TD.andMap (TD.optionalField "publish" TD.bool)
+  TD.succeed (buildMember kind memberDir) |> TD.andMap (TD.field "package" packageDecoder) |> TD.andMap (TD.optionalField "dependencies" (TD.dict depDecoder)) |> TD.andMap (TD.optionalField "dev-dependencies" (TD.dict depDecoder)) |> TD.andMap (TD.optionalField "metadata" metadataReleaseDecoder)
+
+/// Parse a member's `fai.toml` into a `Member` record.
+/// Release eligibility defaults to `false` unless `[metadata.release] enabled = true` is set.
+public parseMemberManifest : MemberKind -> String -> String -> Result Member String
+let parseMemberManifest kind memberDir text =
+  parseTomlDoc text |> Results.bind (decodeToml (memberDecoder kind memberDir))
+example: (match parseMemberManifest App "apps/fanvm" "manifest-version = 1\n[package]\nname = \"fanvm\"\nversion = \"0.1.0\"\npublish = false\n[dependencies]\nplatform = { path = \"../../packages/platform\" }\n[metadata.release]\nenabled = true\n" with
+| Ok m -> m.name = "fanvm" && m.release.enabled && m.deps = ["packages/platform"]
+| Err _ -> false)
+
+/// Restrict each member's `deps` list to directories that actually exist in `members`.
+public filterWorkspaceDeps : List Member -> List Member
+let filterWorkspaceDeps members =
+  let knownDirs = HashSet.fromList (List.map (fun m -> m.dir) members)
+  List.map (fun m -> { m with
+    deps = List.filter (fun dep -> HashSet.member dep knownDirs) m.deps
+  }) members
+
+let isRootInfraFile path =
+  let norm = normalizeRelPath path
+  norm = "fai.toml" || norm = "fai.lock" || norm = ".github/workflows/ci.yml" || String.take 15 norm = "tools/monorepo/"
+
+let fileTouchesMember member path =
+  let norm = normalizeRelPath path
+  let prefix = member.dir ++ "/"
+  norm = member.dir || String.take (String.length prefix) norm = prefix
+
+let stepReverseDeps members affected =
+  let newlyAffected =
+    List.filter (fun m ->
+      not (HashSet.member m.dir affected) && List.any (fun dep ->
+        HashSet.member dep affected) m.deps) members
+  match newlyAffected with
+  | [] -> affected
+  | added ->
+    let next = List.foldl (fun set m -> HashSet.insert m.dir set) affected added
+    stepReverseDeps members next
+
+let sortByName members = List.sortBy (fun a b -> compare a.name b.name) members
+
+/// Compute the CI plan from all workspace members and a list of changed files.
+/// Always includes all libraries; includes apps that were directly touched or
+/// transitively depend on a touched library (or all apps if root config changed).
+public computeCiPlan : List Member -> List String -> CiPlan
+let computeCiPlan rawMembers changedFiles =
+  let members = filterWorkspaceDeps rawMembers
+  let packages = sortByName (List.filter (fun m -> m.kind = Library) members)
+  let allApps = sortByName (List.filter (fun m -> m.kind = App) members)
+  if changedFiles = [] || List.any isRootInfraFile changedFiles then
+    { apps = allApps, packages = packages, runAllApps = true }
+  else
+    let direct =
+      List.filter (fun m ->
+        List.any (fileTouchesMember m) changedFiles) members |> List.map (fun m ->
+        m.dir) |> HashSet.fromList
+    let affected = stepReverseDeps members direct
+    let affectedApps = List.filter (fun app -> HashSet.member app.dir affected) allApps
+    { apps = affectedApps, packages = packages, runAllApps = false }
+
+let topoStep remaining resolved acc =
+  match remaining with
+  | [] -> Ok (List.reverse acc)
+  | _ ->
+    let remainingDirs = HashSet.fromList (List.map (fun m -> m.dir) remaining)
+    let isReady m =
+      List.all (fun dep ->
+        not (HashSet.member dep remainingDirs) || HashSet.member dep resolved) m.deps
+    let ready = sortByName (List.filter isReady remaining)
+    match ready with
+    | [] -> Err "cyclic workspace library dependencies detected"
+    | first :: _ ->
+      let nextRemaining = List.filter (fun m -> m.dir <> first.dir) remaining
+      topoStep nextRemaining (HashSet.insert first.dir resolved) (first :: acc)
+
+/// Order libraries so dependencies always precede dependents (deterministic alphabetical tie-break).
+public topoSortLibraries : List Member -> Result (List Member) String
+let topoSortLibraries libs = topoStep libs HashSet.empty []
+
+/// Canonical Git tag for a publishable library (`packages/<name>/v<version>`).
+public libraryTag : Member -> String
+let libraryTag member = member.dir ++ "/v" ++ member.version
+
+/// Canonical Git tag for a releasable app (`<name>-v<version>`).
+public appTag : Member -> String
+let appTag member = member.name ++ "-v" ++ member.version
+
+let splitTokens text = String.split " " (String.trim text) |> List.filter (fun token -> token <> "")
+
+let resolveOverrideApps eligibleApps tagSet includeExisting rawNames =
+  let lookup name =
+    List.find (fun app ->
+      app.name = name) eligibleApps |> Require.some ("app '" ++ name ++ "' is not opted into releases (set [metadata.release] enabled = true)")
+  Traverse.traverseResultM lookup rawNames |> Results.map (fun selected ->
+    if includeExisting then
+      selected
+    else
+      List.filter (fun app -> not (HashSet.member (appTag app) tagSet)) selected)
+
+let parseNonEmptyTokens raw =
+  let tokens = splitTokens raw
+  if tokens = [] then None else Some tokens
+
+let assembleReleasePlan faiVersion pkgPair apps =
+  let (packages, intents) = pkgPair
+  { apps = apps, faiVersion = faiVersion, packageIntents = intents, packages = packages }
+
+/// Compute the release plan by comparing manifest versions against existing Git tags.
+/// - Untagged publishable libraries are returned in topological order.
+/// - Untagged opt-in apps (`[metadata.release] enabled = true`) are returned sorted by name.
+/// - Optional manual overrides narrow packages or apps when provided.
+public computeReleasePlan : String -> List Member -> List String -> Option String -> Option String -> Bool -> Result ReleasePlan String
+let computeReleasePlan faiVersion rawMembers existingTags overrideIntentsOpt overrideAppsOpt includeExistingApps =
+  let members = filterWorkspaceDeps rawMembers
+  let tagSet = HashSet.fromList existingTags
+  let publishableLibs = List.filter (fun m -> m.kind = Library && m.publish) members
+  let untaggedLibs =
+    List.filter (fun m -> not (HashSet.member (libraryTag m) tagSet)) publishableLibs
+  let eligibleApps = sortByName (List.filter (fun m -> m.kind = App && m.release.enabled) members)
+  let packagesResult =
+    match Options.bind parseNonEmptyTokens overrideIntentsOpt with
+    | Some intents -> Ok ([], intents)
+    | None ->
+      topoSortLibraries untaggedLibs |> Results.map (fun sorted ->
+        (sorted, List.map (fun m -> m.name ++ "=" ++ m.version) sorted))
+  let appsResult =
+    match Options.bind parseNonEmptyTokens overrideAppsOpt with
+    | Some names -> resolveOverrideApps eligibleApps tagSet includeExistingApps names
+    | None ->
+      if includeExistingApps then
+        Ok eligibleApps
+      else
+        Ok (List.filter (fun app -> not (HashSet.member (appTag app) tagSet)) eligibleApps)
+  Results.map2 (assembleReleasePlan faiVersion) packagesResult appsResult
+
+let encodeAppEntry app = JE.object [
+  ("name", JE.string app.name),
+  ("dir", JE.string app.dir),
+  ("version", JE.string app.version),
+  ("tag", JE.string (appTag app)),
+  ("smoke_args", JE.list JE.string app.release.smokeArgs)
+]
+
+let encodeMemberName member = JE.string member.name
+
+let boolText value = if value then "true" else "false"
+
+/// Render a `CiPlan` as GitHub Actions `$GITHUB_OUTPUT` key=value lines.
+public formatCiGithubOutput : CiPlan -> Result String String
+let formatCiGithubOutput plan =
+  Results.map2 (fun packagesJson appsJson -> String.join "\n" [
+    "packages_json=" ++ packagesJson,
+    "apps_json=" ++ appsJson,
+    "has_apps=" ++ boolText (plan.apps <> []),
+    "run_all_apps=" ++ boolText plan.runAllApps
+  ]) (JE.toString (JE.list encodeMemberName) plan.packages |> Results.mapError JE.errorToString) (JE.toString (JE.list encodeAppEntry) plan.apps |> Results.mapError JE.errorToString)
+
+/// Render a `ReleasePlan` as GitHub Actions `$GITHUB_OUTPUT` key=value lines.
+public formatReleaseGithubOutput : ReleasePlan -> Result String String
+let formatReleaseGithubOutput plan =
+  JE.toString (JE.list encodeAppEntry) plan.apps |> Results.mapError JE.errorToString |> Results.map (fun appsJson -> String.join "\n" [
+    "fai_version=" ++ plan.faiVersion,
+    "has_packages=" ++ boolText (plan.packageIntents <> []),
+    "package_intents=" ++ String.join " " plan.packageIntents,
+    "has_apps=" ++ boolText (plan.apps <> []),
+    "apps_json=" ++ appsJson
+  ])
+
+/// Render a `CiPlan` in human-readable form.
+public formatCiHuman : CiPlan -> String
+let formatCiHuman plan =
+  let pkgNames = String.join ", " (List.map (fun m -> m.name) plan.packages)
+  let appNames =
+    if plan.apps = [] then "(none)" else String.join ", " (List.map (fun m -> m.name) plan.apps)
+  "packages: " ++ pkgNames ++ "\napps: " ++ appNames
+
+/// Render a `ReleasePlan` in human-readable form.
+public formatReleaseHuman : ReleasePlan -> String
+let formatReleaseHuman plan =
+  let pkgText = if plan.packageIntents = [] then "(none)" else String.join " " plan.packageIntents
+  let appText =
+    if plan.apps = [] then
+      "(none)"
+    else
+      String.join ", " (List.map (fun app -> app.name ++ "@" ++ app.version) plan.apps)
+  "fai: " ++ plan.faiVersion ++ "\npackages: " ++ pkgText ++ "\napps: " ++ appText

@@ -1,0 +1,119 @@
+module MonorepoTests
+
+let mkLib name version publish deps = {
+  deps = deps,
+  dir = "packages/" ++ name,
+  kind = Planner.Library,
+  name = name,
+  publish = publish,
+  release = { enabled = false, smokeArgs = [] },
+  version = version
+}
+
+let mkApp name version releaseEnabled deps = {
+  deps = deps,
+  dir = "apps/" ++ name,
+  kind = Planner.App,
+  name = name,
+  publish = false,
+  release = { enabled = releaseEnabled, smokeArgs = ["--version", "--help"] },
+  version = version
+}
+
+let sampleMembers = [
+  mkLib "core" "0.1.0" false [],
+  mkLib "errorhandling" "0.1.0" true [],
+  mkLib "platform" "0.1.0" true ["packages/errorhandling"],
+  mkApp "sandbox" "0.1.0" false ["packages/core"],
+  mkApp "fanvm" "0.1.0" true ["packages/errorhandling", "packages/platform"],
+  mkApp "famigrondi" "0.1.0" true ["packages/errorhandling"]
+]
+
+let ciPlanTouchedAndReverseDeps _ =
+  let touchFanvm = Planner.computeCiPlan sampleMembers ["apps/fanvm/src/Main.fai"]
+  let touchPlatform = Planner.computeCiPlan sampleMembers ["packages/platform/src/Platform.fai"]
+  let touchErrorhandling = Planner.computeCiPlan sampleMembers [
+    "packages/errorhandling/src/Results.fai"
+  ]
+  let touchCore = Planner.computeCiPlan sampleMembers ["packages/core/src/Core.fai"]
+  let touchRoot = Planner.computeCiPlan sampleMembers ["fai.toml"]
+  let names list = List.map (fun m -> m.name) list
+  Expect.all [
+    Expect.isTrue "always includes all 3 libraries" (names touchFanvm.packages = [
+      "core",
+      "errorhandling",
+      "platform"
+    ]),
+    Expect.isTrue "touching fanvm only builds fanvm" (names touchFanvm.apps = ["fanvm"]),
+    Expect.isTrue "touching platform builds reverse-dep fanvm only" (names touchPlatform.apps = [
+      "fanvm"
+    ]),
+    Expect.isTrue "touching errorhandling transitively builds famigrondi and fanvm" (names touchErrorhandling.apps = [
+      "famigrondi",
+      "fanvm"
+    ]),
+    Expect.isTrue "touching core only builds sandbox" (names touchCore.apps = ["sandbox"]),
+    Expect.isTrue "touching root fai.toml builds all apps" (touchRoot.runAllApps && names touchRoot.apps = [
+      "famigrondi",
+      "fanvm",
+      "sandbox"
+    ])
+  ]
+
+let releasePlanTagDiffAndOptIn _ =
+  let allUntagged = Planner.computeReleasePlan "0.1.0" sampleMembers [] None None false
+  let errorhandlingTagged =
+    Planner.computeReleasePlan "0.1.0" sampleMembers [
+      "packages/errorhandling/v0.1.0",
+      "fanvm-v0.1.0"
+    ] None None false
+  let allTagged =
+    Planner.computeReleasePlan "0.1.0" sampleMembers [
+      "packages/errorhandling/v0.1.0",
+      "packages/platform/v0.1.0",
+      "fanvm-v0.1.0",
+      "famigrondi-v0.1.0"
+    ] None None false
+  let sandboxOverride =
+    Planner.computeReleasePlan "0.1.0" sampleMembers [] None (Some "sandbox") false
+  Expect.all [
+    Expect.isTrue "topo-sorts untagged publishable libs and excludes sandbox" (match allUntagged with
+    | Ok plan ->
+      plan.packageIntents = [
+        "errorhandling=0.1.0",
+        "platform=0.1.0"
+      ] && List.map (fun a -> a.name) plan.apps = ["famigrondi", "fanvm"]
+    | Err _ -> false),
+    Expect.isTrue "skips already-tagged libs and apps" (match errorhandlingTagged with
+    | Ok plan ->
+      plan.packageIntents = [
+        "platform=0.1.0"
+      ] && List.map (fun a -> a.name) plan.apps = ["famigrondi"]
+    | Err _ -> false),
+    Expect.isTrue "emits empty plans when all tags exist" (match allTagged with
+    | Ok plan -> plan.packageIntents = [] && plan.apps = []
+    | Err _ -> false),
+    Expect.isTrue "rejects non-opt-in app override" (match sandboxOverride with
+    | Err _ -> true
+    | Ok _ -> false)
+  ]
+
+let releasePlanGithubOutput _ =
+  match Planner.computeReleasePlan "0.1.0" sampleMembers ["fanvm-v0.1.0"] None None false with
+  | Err err -> Expect.fail err
+  | Ok plan ->
+    match Planner.formatReleaseGithubOutput plan with
+    | Err err -> Expect.fail err
+    | Ok text -> Expect.all [
+      Expect.isTrue "contains fai_version" (String.contains text "fai_version=0.1.0"),
+      Expect.isTrue "contains ordered package_intents" (String.contains text "package_intents=errorhandling=0.1.0 platform=0.1.0"),
+      Expect.isTrue "contains famigrondi in apps_json" (String.contains text "\"name\":\"famigrondi\""),
+      Expect.isTrue "excludes already-tagged fanvm" (not (String.contains text "\"name\":\"fanvm\""))
+    ]
+
+tests : Test.Suite Test.Context { }
+let tests = Test.describe "monorepo" [
+  Test.test "plans CI packages and touched/reverse-dep apps" ciPlanTouchedAndReverseDeps,
+  Test.test "plans untagged publishable libs and opt-in apps" releasePlanTagDiffAndOptIn,
+  Test.test "renders GitHub Actions outputs cleanly" releasePlanGithubOutput
+]

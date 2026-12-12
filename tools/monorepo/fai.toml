@@ -1,0 +1,15 @@
+manifest-version = 1
+
+[package]
+name = "monorepo"
+version = "0.1.0"
+publish = false
+fai-version = "^0.1.0"
+description = "Workspace CI and release planner for fai-projects"
+
+[dependencies]
+cli = { git = "https://github.com/Krzysztof-Cieslak/fai.git", subdir = "packages/cli", version = "^0.1.0" }
+errorhandling = { path = "../../packages/errorhandling" }
+json = { git = "https://github.com/Krzysztof-Cieslak/fai.git", subdir = "packages/json", version = "^0.1.0" }
+process = { git = "https://github.com/Krzysztof-Cieslak/fai.git", subdir = "packages/process", version = "^0.1.0" }
+toml = { git = "https://github.com/Krzysztof-Cieslak/fai.git", subdir = "packages/toml", version = "^0.1.0" }

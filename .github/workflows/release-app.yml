@@ -1,10 +1,19 @@
-name: Release fanvm
+name: Release App
 
 on:
   workflow_dispatch:
     inputs:
+      app:
+        description: "App package name under apps/ (e.g. fanvm)"
+        required: true
+        type: string
       version:
-        description: "Release version (leave empty to read apps/fanvm/fai.toml)"
+        description: "Release version override (leave empty to read apps/<app>/fai.toml)"
+        required: false
+        type: string
+        default: ""
+      smoke_args:
+        description: 'JSON array of CLI flags to smoke-test (leave empty for ["--version","--help"])'
         required: false
         type: string
         default: ""
@@ -20,8 +29,17 @@ on:
         default: true
   workflow_call:
     inputs:
+      app:
+        description: "App package name under apps/ (e.g. fanvm)"
+        required: true
+        type: string
       version:
-        description: "Release version (leave empty to read apps/fanvm/fai.toml)"
+        description: "Release version override (leave empty to read apps/<app>/fai.toml)"
+        required: false
+        type: string
+        default: ""
+      smoke_args:
+        description: 'JSON array of CLI flags to smoke-test (leave empty for ["--version","--help"])'
         required: false
         type: string
         default: ""
@@ -37,15 +55,17 @@ on:
         default: true
 
 concurrency:
-  group: release-fanvm
+  group: release-app-${{ inputs.app }}
   cancel-in-progress: false
 
 jobs:
   prepare:
     runs-on: ubuntu-latest
     outputs:
+      app: ${{ steps.extract.outputs.app }}
       version: ${{ steps.extract.outputs.version }}
       fai_version: ${{ steps.extract.outputs.fai_version }}
+      smoke_args: ${{ steps.extract.outputs.smoke_args }}
       tag: ${{ steps.extract.outputs.tag }}
       exists: ${{ steps.check_tag.outputs.exists }}
     steps:
@@ -53,20 +73,28 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Resolve package and toolchain versions
+      - name: Resolve app and toolchain versions
         id: extract
         shell: bash
         env:
+          APP_NAME: ${{ inputs.app }}
           INPUT_VERSION: ${{ inputs.version }}
+          INPUT_SMOKE: ${{ inputs.smoke_args }}
         run: |
+          manifest="apps/${APP_NAME}/fai.toml"
+          if [ ! -f "$manifest" ]; then
+            echo "App manifest not found: ${manifest}"
+            exit 1
+          fi
+
           if [ -n "$INPUT_VERSION" ]; then
             VERSION="${INPUT_VERSION#v}"
           else
-            VERSION=$(awk -F'"' '/^version *= *"/ { print $2; exit }' apps/fanvm/fai.toml)
+            VERSION=$(awk -F'"' '/^version *= *"/ { print $2; exit }' "$manifest")
           fi
 
           if [ -z "$VERSION" ]; then
-            echo "Could not determine fanvm version"
+            echo "Could not determine version for ${APP_NAME}"
             exit 1
           fi
 
@@ -76,10 +104,17 @@ jobs:
             exit 1
           fi
 
-          TAG="fanvm-v${VERSION}"
-          echo "Resolved fanvm version: ${VERSION} (tag: ${TAG}), Fai: ${FAI_VERSION}"
+          if [ -n "$INPUT_SMOKE" ]; then
+            SMOKE_JSON="$INPUT_SMOKE"
+          else
+            SMOKE_JSON='["--version","--help"]'
+          fi
+          TAG="${APP_NAME}-v${VERSION}"
+          echo "Resolved ${APP_NAME} ${VERSION} (tag: ${TAG}), Fai: ${FAI_VERSION}, smoke: ${SMOKE_JSON}"
+          echo "app=${APP_NAME}" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "fai_version=${FAI_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "smoke_args=${SMOKE_JSON}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Check if tag exists
@@ -108,12 +143,14 @@ jobs:
           sh "$RUNNER_TEMP/install.sh" --version "${FAI_VERSION}" --home "$HOME/.fai" --no-modify-path
           echo "$HOME/.fai/bin" >> "$GITHUB_PATH"
 
-      - name: Format, check, and test workspace
+      - name: Format, check, and test ${{ needs.prepare.outputs.app }}
         shell: bash
+        env:
+          APP_NAME: ${{ needs.prepare.outputs.app }}
         run: |
           fai fmt --check
-          fai check --locked --no-daemon
-          fai test --locked --no-daemon
+          fai check -p "$APP_NAME" --locked --no-daemon
+          fai test -p "$APP_NAME" --locked --no-daemon
 
   build:
     needs: [prepare, test]
@@ -173,48 +210,71 @@ jobs:
       - name: Build native AOT binary (Unix)
         if: runner.os != 'Windows'
         shell: bash
+        env:
+          APP_NAME: ${{ needs.prepare.outputs.app }}
+          SMOKE_ARGS: ${{ needs.prepare.outputs.smoke_args }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/dist"
-          fai build -p fanvm --release --locked --no-daemon --out "$GITHUB_WORKSPACE/dist/fanvm"
-          chmod +x "$GITHUB_WORKSPACE/dist/fanvm"
-          "$GITHUB_WORKSPACE/dist/fanvm" --version
-          "$GITHUB_WORKSPACE/dist/fanvm" --help
+          out_bin="$GITHUB_WORKSPACE/dist/${APP_NAME}"
+          fai build -p "$APP_NAME" --release --locked --no-daemon --out "$out_bin"
+          chmod +x "$out_bin"
+          while IFS= read -r arg; do
+            if [ -n "$arg" ]; then
+              "$out_bin" "$arg"
+            fi
+          done < <(printf '%s' "$SMOKE_ARGS" | jq -r '.[]')
 
       - name: Build native AOT binary (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          APP_NAME: ${{ needs.prepare.outputs.app }}
+          SMOKE_ARGS: ${{ needs.prepare.outputs.smoke_args }}
         run: |
           $distDir = Join-Path $env:GITHUB_WORKSPACE "dist"
           New-Item -ItemType Directory -Force $distDir | Out-Null
-          $outExe = Join-Path $distDir "fanvm.exe"
-          fai build -p fanvm --release --locked --no-daemon --out $outExe
-          & $outExe --version
-          & $outExe --help
+          $outExe = Join-Path $distDir "$env:APP_NAME.exe"
+          fai build -p $env:APP_NAME --release --locked --no-daemon --out $outExe
+          $argsList = @($env:SMOKE_ARGS | ConvertFrom-Json)
+          foreach ($arg in $argsList) {
+            if ($arg) {
+              & $outExe $arg
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
+          }
 
       - name: Package (tar.gz)
         if: runner.os != 'Windows'
         shell: bash
+        env:
+          APP_NAME: ${{ needs.prepare.outputs.app }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          RID: ${{ matrix.rid }}
         run: |
-          tar -czf "fanvm-${{ needs.prepare.outputs.version }}-${{ matrix.rid }}.tar.gz" -C dist fanvm
+          tar -czf "${APP_NAME}-${VERSION}-${RID}.tar.gz" -C dist "${APP_NAME}"
 
       - name: Package (zip)
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          APP_NAME: ${{ needs.prepare.outputs.app }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          RID: ${{ matrix.rid }}
         run: |
-          $archive = "fanvm-${{ needs.prepare.outputs.version }}-${{ matrix.rid }}.zip"
+          $archive = "$env:APP_NAME-$env:VERSION-$env:RID.zip"
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           [System.IO.Compression.ZipFile]::CreateFromDirectory("dist", $archive, "Optimal", $false)
           $zip = [System.IO.Compression.ZipFile]::OpenRead($archive)
           try {
-            $exe = $zip.Entries | Where-Object { $_.Name -eq 'fanvm.exe' }
-            if (-not $exe) { throw "fanvm.exe missing from archive" }
+            $exe = $zip.Entries | Where-Object { $_.Name -eq "$env:APP_NAME.exe" }
+            if (-not $exe) { throw "$env:APP_NAME.exe missing from archive" }
             "zip verified: $($zip.Entries.Count) entry"
           } finally { $zip.Dispose() }
 
       - uses: actions/upload-artifact@v4
         with:
-          name: fanvm-${{ matrix.rid }}
-          path: fanvm-${{ needs.prepare.outputs.version }}-${{ matrix.rid }}.*
+          name: ${{ needs.prepare.outputs.app }}-${{ matrix.rid }}
+          path: ${{ needs.prepare.outputs.app }}-${{ needs.prepare.outputs.version }}-${{ matrix.rid }}.*
           if-no-files-found: error
 
   release:
@@ -226,14 +286,17 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: ${{ needs.prepare.outputs.app }}-*
           path: artifacts
           merge-multiple: true
 
       - name: Generate SHA-256 checksums
         shell: bash
+        env:
+          APP_NAME: ${{ needs.prepare.outputs.app }}
         run: |
           cd artifacts
-          sha256sum fanvm-* > SHA256SUMS.txt
+          sha256sum "${APP_NAME}-"* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Create GitHub Release
@@ -241,10 +304,10 @@ jobs:
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: fanvm v${{ needs.prepare.outputs.version }}
+          name: ${{ needs.prepare.outputs.app }} v${{ needs.prepare.outputs.version }}
           generate_release_notes: true
           draft: false
           prerelease: ${{ inputs.prerelease || contains(needs.prepare.outputs.version, '-') }}
           files: |
-            artifacts/fanvm-*
+            artifacts/${{ needs.prepare.outputs.app }}-*
             artifacts/SHA256SUMS.txt

@@ -9,7 +9,7 @@ lock-targets = [
 ]
 
 [workspace]
-members = ["apps/*", "packages/*"]
+members = ["apps/*", "packages/*", "tools/*"]
 
 [toolchain]
 version = "0.1.0"

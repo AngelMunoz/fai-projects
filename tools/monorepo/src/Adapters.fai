@@ -1,0 +1,75 @@
+module Adapters
+
+import errorhandling.Results as Results
+import errorhandling.Traverse as Traverse
+import process.Process as Process
+
+runGit : { concurrency : Concurrency, process : ProcessHost.Process | _ } -> List String -> Result String String / { Concurrency, ProcessHost.Process }
+let runGit host args =
+  Process.run host Process.defaults (Process.command "git" args) |> Results.bind Process.expectSuccess |> Results.bind Process.stdoutText |> Results.mapError Process.errorToString
+
+let nonEmptyLines text =
+  String.split "\n" text |> List.map String.trim |> List.filter (fun line -> line <> "")
+
+let isZeroSha text =
+  let trimmed = String.trim text
+  trimmed = "" || trimmed = "0000000000000000000000000000000000000000"
+
+changedFilesWith : { concurrency : Concurrency, process : ProcessHost.Process | _ } -> String -> String -> Result (List String) String / { Concurrency, ProcessHost.Process }
+let changedFilesWith host baseRef headRef =
+  if isZeroSha baseRef then
+    Ok []
+  else
+    runGit host [
+      "diff",
+      "--name-only",
+      baseRef,
+      headRef
+    ] |> Results.map nonEmptyLines |> Results.orElseWith (fun _ -> Ok [])
+
+listTagsWith : { concurrency : Concurrency, process : ProcessHost.Process | _ } -> Unit -> Result (List String) String / { Concurrency, ProcessHost.Process }
+let listTagsWith host _ = runGit host ["tag", "-l"] |> Results.map nonEmptyLines
+
+let isDirEntry entry =
+  match entry.hint with
+  | Some FileSystem.Directory -> true
+  | None -> true
+  | _ -> false
+
+let entryName entry = Path.toString entry.name |> Results.mapError Path.errorToString
+
+let directoryScopeError scopeErr =
+  match scopeErr with
+  | FileSystem.OpenError err -> FileSystem.errorToString err
+  | FileSystem.OpenAndCloseError err _ -> FileSystem.errorToString err
+  | FileSystem.BodyError err -> FileSystem.errorToString err
+  | FileSystem.CloseError err -> FileSystem.errorToString err
+  | FileSystem.BodyAndCloseError err _ -> FileSystem.errorToString err
+
+listSubdirsWith : { concurrency : Concurrency, fs : FileSystem | _ } -> String -> Result (List String) String / { Concurrency, FileSystem }
+let listSubdirsWith host dir =
+  Path.fromString dir |> Results.mapError Path.errorToString |> Results.bind (fun path ->
+    match Directory.list host 1000 path with
+    | Ok entries ->
+      entries |> List.filter isDirEntry |> Traverse.traverseResultM entryName |> Results.map List.sort
+    | Err (FileSystem.OpenError err) ->
+      if err.kind = FileSystem.NotFound then Ok [] else Err (FileSystem.errorToString err)
+    | Err other -> Err (directoryScopeError other))
+
+readFileWith : { fs : FileSystem | _ } -> String -> Result String String / { FileSystem }
+let readFileWith host relPath =
+  Path.fromString relPath |> Results.mapError Path.errorToString |> Results.bind (fun path ->
+    host.fs.readFile path |> Results.mapError FileSystem.errorToString)
+
+/// Build the real filesystem + git implementation of `Capabilities.Repo`.
+public gitFsRepo : { concurrency : Concurrency, fs : FileSystem, process : ProcessHost.Process | _ } -> Capabilities.Repo { Concurrency, FileSystem, ProcessHost.Process }
+let gitFsRepo host = {
+  changedFiles = changedFilesWith host,
+  listSubdirs = listSubdirsWith host,
+  listTags = listTagsWith host,
+  readFile = readFileWith host
+}
+
+/// Console-backed implementation of `Capabilities.Output`.
+public consoleOutput : { console : Console | _ } -> Capabilities.Output { Console }
+let consoleOutput host = { writeLine = fun line -> host.console.writeLine line }

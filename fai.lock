@@ -123,6 +123,17 @@ subdir = "packages/json"
 rev = "sha1:ca5b9c863b89aaf75aa947240700f12e8cab29ca"
 
 [[packages]]
+id = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+version = "0.1.0"
+manifest-fingerprint = "blake3:c50b89f23b0384e7c77a96dce867d23b23b4786dd82c22c4757414cba00a50ee"
+
+[packages.logical]
+path = "tools/monorepo"
+
+[packages.source]
+path = "tools/monorepo"
+
+[[packages]]
 id = "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10"
 version = "0.1.0"
 manifest-fingerprint = "blake3:321f46143d6be3c65bfd8e25dedc9b6b81357d1176dc200d91665f59bea146f9"
@@ -164,6 +175,22 @@ subdir = "packages/cli"
 [packages.source]
 git = "https://github.com/krzysztof-cieslak/fai.git"
 subdir = "packages/cli"
+rev = "sha1:ca5b9c863b89aaf75aa947240700f12e8cab29ca"
+
+[[packages]]
+id = "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8"
+version = "0.1.0"
+manifest-fingerprint = "blake3:71c96490326faf6ab01898c3b34b62004f039dfebd2f2fa595cd2793004f8f49"
+checksum = "blake3:0b64e81265c93930ab35b207cce2a677e3ed5d8b41b27df7060b4e89e38eed4d"
+released = true
+
+[packages.logical]
+git = "https://github.com/krzysztof-cieslak/fai.git"
+subdir = "packages/toml"
+
+[packages.source]
+git = "https://github.com/krzysztof-cieslak/fai.git"
+subdir = "packages/toml"
 rev = "sha1:ca5b9c863b89aaf75aa947240700f12e8cab29ca"
 
 [[packages]]
@@ -1069,3 +1096,405 @@ from = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
 alias = "errorhandling"
 kind = "normal"
 to = "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10"
+
+[[graphs]]
+id = "g-44fa2fc8048496835b552859564d4a1e2dbf63f02e5ba75a15871c19de05e643"
+root = "tools/monorepo"
+target = "aarch64-apple-darwin"
+root-package = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+input-fingerprint = "blake3:a23fc02066192952e1543623df5c6e047db5f4fa32936389024cb62fbdb0e543"
+packages = [
+    "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
+    "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
+    "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
+    "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c",
+    "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db",
+    "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb",
+    "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603",
+    "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+alias = "encoding"
+kind = "normal"
+to = "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "cli"
+kind = "normal"
+to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "errorhandling"
+kind = "normal"
+to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "process"
+kind = "normal"
+to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "toml"
+kind = "normal"
+to = "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8"
+
+[[graphs.edges]]
+from = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+alias = "tui"
+kind = "normal"
+to = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+
+[[graphs.edges]]
+from = "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs]]
+id = "g-226fc3ab5c989ea87b7cb239cd5045c280aed23f38fb2d101f8e809b4e8a9409"
+root = "tools/monorepo"
+target = "aarch64-pc-windows-msvc"
+root-package = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+input-fingerprint = "blake3:96ae006b952e61dcae0e9d0afb2aeca6376ebf86261414adfe6fe25966c5282a"
+packages = [
+    "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
+    "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
+    "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
+    "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c",
+    "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db",
+    "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb",
+    "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603",
+    "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+alias = "encoding"
+kind = "normal"
+to = "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "cli"
+kind = "normal"
+to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "errorhandling"
+kind = "normal"
+to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "process"
+kind = "normal"
+to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "toml"
+kind = "normal"
+to = "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8"
+
+[[graphs.edges]]
+from = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+alias = "tui"
+kind = "normal"
+to = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+
+[[graphs.edges]]
+from = "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs]]
+id = "g-24f4b6d1ee0a858cd86f85cc75e68d84d12c5b751dde80efff33339af4620fe6"
+root = "tools/monorepo"
+target = "aarch64-unknown-linux-gnu"
+root-package = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+input-fingerprint = "blake3:adf8235d6c4093d7faeedcda8de99d1dfc746c674a1646b66bab359f6da842a3"
+packages = [
+    "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
+    "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
+    "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
+    "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c",
+    "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db",
+    "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb",
+    "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603",
+    "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+alias = "encoding"
+kind = "normal"
+to = "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "cli"
+kind = "normal"
+to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "errorhandling"
+kind = "normal"
+to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "process"
+kind = "normal"
+to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "toml"
+kind = "normal"
+to = "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8"
+
+[[graphs.edges]]
+from = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+alias = "tui"
+kind = "normal"
+to = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+
+[[graphs.edges]]
+from = "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs]]
+id = "g-905ffdcacbc12ed3cf070c0f2c4fdf8dc63388f29a953b8f59dc12ec628a1233"
+root = "tools/monorepo"
+target = "x86_64-apple-darwin"
+root-package = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+input-fingerprint = "blake3:7432dde43bbee213c693e3a653362d57be257fcfbc1543b14504cfc9a2e2b4a2"
+packages = [
+    "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
+    "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
+    "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
+    "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c",
+    "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db",
+    "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb",
+    "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603",
+    "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+alias = "encoding"
+kind = "normal"
+to = "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "cli"
+kind = "normal"
+to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "errorhandling"
+kind = "normal"
+to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "process"
+kind = "normal"
+to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "toml"
+kind = "normal"
+to = "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8"
+
+[[graphs.edges]]
+from = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+alias = "tui"
+kind = "normal"
+to = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+
+[[graphs.edges]]
+from = "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs]]
+id = "g-7a61e222adf50f97fa426af0c23b72b598e87a0027e456e73763d4d750c7fb22"
+root = "tools/monorepo"
+target = "x86_64-pc-windows-msvc"
+root-package = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+input-fingerprint = "blake3:c9e5fa481bf302e7979ba4444accfcacc53456f6bf6faa4f0bd3d8a68914c05f"
+packages = [
+    "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
+    "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
+    "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
+    "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c",
+    "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db",
+    "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb",
+    "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603",
+    "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+alias = "encoding"
+kind = "normal"
+to = "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "cli"
+kind = "normal"
+to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "errorhandling"
+kind = "normal"
+to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "process"
+kind = "normal"
+to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "toml"
+kind = "normal"
+to = "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8"
+
+[[graphs.edges]]
+from = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+alias = "tui"
+kind = "normal"
+to = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+
+[[graphs.edges]]
+from = "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs]]
+id = "g-6036e54059e8727952282ab077f788e0ecaec739fe87a4f2e97018f2423cc272"
+root = "tools/monorepo"
+target = "x86_64-unknown-linux-gnu"
+root-package = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+input-fingerprint = "blake3:e5e824b9675fa4a9c29beadb8d22b9d5b65cb00300d11ed0284b63a1e35318c0"
+packages = [
+    "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
+    "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
+    "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
+    "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c",
+    "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db",
+    "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb",
+    "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603",
+    "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+alias = "encoding"
+kind = "normal"
+to = "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "cli"
+kind = "normal"
+to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "errorhandling"
+kind = "normal"
+to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "process"
+kind = "normal"
+to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+
+[[graphs.edges]]
+from = "p-c313ff4e0f2357d2203a6a5757c288a59160c814bdb202471347788ae2e147db"
+alias = "toml"
+kind = "normal"
+to = "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8"
+
+[[graphs.edges]]
+from = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+alias = "tui"
+kind = "normal"
+to = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+
+[[graphs.edges]]
+from = "p-e793bf4b8639f20587398ba85d0d9263c48481415e4cdbdf3697fb0cf38dc7d8"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"

@@ -1,0 +1,62 @@
+module Commands
+
+import errorhandling.Results as Results
+import errorhandling.Traverse as Traverse
+
+/// Arguments for `monorepo ci`.
+public type CiRequest = { baseRef : String, githubOutput : Bool, headRef : String }
+
+/// Arguments for `monorepo release`.
+public type ReleaseRequest = {
+  appsOverride : Option String,
+  githubOutput : Bool,
+  includeExistingApps : Bool,
+  packagesOverride : Option String
+}
+
+/// Parsed CLI command.
+public type Action =
+  | PlanCi CiRequest
+  | PlanRelease ReleaseRequest
+
+let loadMember env kind prefix dirName =
+  let memberDir = prefix ++ "/" ++ dirName
+  env.repo.readFile (memberDir ++ "/fai.toml") |> Results.bind (Planner.parseMemberManifest kind memberDir)
+
+let loadGroup env kind prefix =
+  env.repo.listSubdirs prefix |> Results.bind (Traverse.traverseResultM (loadMember env kind prefix))
+
+let loadAllMembers env =
+  Results.map3 (fun libs apps tools -> List.concat [
+    libs,
+    apps,
+    tools
+  ]) (loadGroup env Planner.Library "packages") (loadGroup env Planner.App "apps") (loadGroup env Planner.Tool "tools")
+
+let renderCi env githubOutput plan =
+  let formatted =
+    if githubOutput then Planner.formatCiGithubOutput plan else Ok (Planner.formatCiHuman plan)
+  formatted |> Results.tee env.output.writeLine |> Results.map (fun _ -> plan)
+
+/// Compute and emit the CI plan for a git base..head range.
+public runCi : { output : Capabilities.Output 'e, repo : Capabilities.Repo 'e | _ } -> CiRequest -> Result Planner.CiPlan String / 'e
+let runCi env request =
+  Results.map2 Planner.computeCiPlan (loadAllMembers env) (env.repo.changedFiles request.baseRef request.headRef) |> Results.bind (renderCi env request.githubOutput)
+
+let renderRelease env githubOutput plan =
+  let formatted =
+    if githubOutput then
+      Planner.formatReleaseGithubOutput plan
+    else
+      Ok (Planner.formatReleaseHuman plan)
+  formatted |> Results.tee env.output.writeLine |> Results.map (fun _ -> plan)
+
+buildReleaseFromLoaded : ReleaseRequest -> Planner.RootConfig -> List Planner.Member -> List String -> Result Planner.ReleasePlan String
+let buildReleaseFromLoaded request root members tags =
+  Planner.computeReleasePlan root.faiVersion members tags request.packagesOverride request.appsOverride request.includeExistingApps
+
+/// Compute and emit the release plan by diffing manifests against existing git tags.
+public runRelease : { output : Capabilities.Output 'e, repo : Capabilities.Repo 'e | _ } -> ReleaseRequest -> Result Planner.ReleasePlan String / 'e
+let runRelease env request =
+  let rootResult = env.repo.readFile "fai.toml" |> Results.bind Planner.parseRootManifest
+  Results.map3 (buildReleaseFromLoaded request) rootResult (loadAllMembers env) (env.repo.listTags ()) |> Results.bind identity |> Results.bind (renderRelease env request.githubOutput)

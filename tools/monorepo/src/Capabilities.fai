@@ -1,0 +1,13 @@
+module Capabilities
+
+/// Read-only repository inspection capability.
+/// Pure fakes (`'e = {}`) power unit tests without filesystem or git calls.
+public type Repo 'e = {
+  changedFiles : String -> String -> Result (List String) String / 'e,
+  listSubdirs : String -> Result (List String) String / 'e,
+  listTags : Unit -> Result (List String) String / 'e,
+  readFile : String -> Result String String / 'e
+}
+
+/// Output sink capability.
+public type Output 'e = { writeLine : String -> Unit / 'e }

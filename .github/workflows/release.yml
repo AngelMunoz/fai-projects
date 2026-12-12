@@ -4,37 +4,37 @@ on:
   workflow_dispatch:
     inputs:
       publish_packages:
-        description: "Run Publish Packages workflow (errorhandling / platform)"
-        required: false
-        type: boolean
-        default: false
-      package_intents:
-        description: "Space-separated fai publish intents when publish_packages is checked"
-        required: false
-        type: string
-        default: "errorhandling=0.1.0 platform=0.1.0"
-      packages_plan_only:
-        description: "Dry-run package publish (--plan); uncheck to tag and push"
+        description: "Publish untagged libraries under packages/ in dependency order"
         required: false
         type: boolean
         default: true
-      release_fanvm:
-        description: "Run Release fanvm workflow (6-target native binaries)"
-        required: false
-        type: boolean
-        default: false
-      fanvm_version:
-        description: "fanvm version override (leave empty to read apps/fanvm/fai.toml)"
+      package_intents:
+        description: "Optional override intents (leave empty to auto-detect untagged packages)"
         required: false
         type: string
         default: ""
-      fanvm_create_release:
-        description: "Publish a GitHub Release for fanvm (uncheck for artifacts only)"
+      packages_plan_only:
+        description: "Dry-run package publish (local mirror); uncheck to tag and push"
         required: false
         type: boolean
         default: true
-      fanvm_prerelease:
-        description: "Mark the fanvm GitHub Release as a prerelease"
+      release_apps:
+        description: "Build and release untagged opt-in apps ([metadata.release] enabled = true)"
+        required: false
+        type: boolean
+        default: true
+      apps:
+        description: "Optional space-separated app names (leave empty to auto-detect untagged apps)"
+        required: false
+        type: string
+        default: ""
+      create_release:
+        description: "Publish GitHub Releases for apps (uncheck to build artifacts even for tagged versions)"
+        required: false
+        type: boolean
+        default: true
+      prerelease:
+        description: "Mark app GitHub Releases as prereleases"
         required: false
         type: boolean
         default: true
@@ -43,36 +43,80 @@ permissions:
   contents: write
 
 jobs:
-  validate-selection:
-    name: Validate release selection
+  plan:
+    name: Plan monorepo release
     runs-on: ubuntu-latest
+    outputs:
+      fai_version: ${{ steps.plan.outputs.fai_version }}
+      has_packages: ${{ steps.plan.outputs.has_packages }}
+      package_intents: ${{ steps.plan.outputs.package_intents }}
+      has_apps: ${{ steps.plan.outputs.has_apps }}
+      apps_json: ${{ steps.plan.outputs.apps_json }}
     steps:
-      - name: Ensure at least one target workflow is selected
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install Fai toolchain
         shell: bash
-        env:
-          PUBLISH_PACKAGES: ${{ inputs.publish_packages }}
-          RELEASE_FANVM: ${{ inputs.release_fanvm }}
         run: |
-          if [ "$PUBLISH_PACKAGES" != "true" ] && [ "$RELEASE_FANVM" != "true" ]; then
-            echo "Select at least one of publish_packages or release_fanvm."
+          FAI_VERSION=$(awk -F'"' '/^version *= *"/ { print $2; exit }' fai.toml)
+          if [ -z "$FAI_VERSION" ]; then
+            echo "Could not determine Fai toolchain version from fai.toml"
             exit 1
           fi
+          curl -fsSL "https://github.com/Krzysztof-Cieslak/fai/releases/download/v${FAI_VERSION}/install.sh" -o "$RUNNER_TEMP/install.sh"
+          sh "$RUNNER_TEMP/install.sh" --version "${FAI_VERSION}" --home "$HOME/.fai" --no-modify-path
+          echo "$HOME/.fai/bin" >> "$GITHUB_PATH"
+
+      - name: Compute untagged packages and apps
+        id: plan
+        shell: bash
+        env:
+          INPUT_PACKAGES: ${{ inputs.package_intents }}
+          INPUT_APPS: ${{ inputs.apps }}
+          CREATE_RELEASE: ${{ inputs.create_release }}
+        run: |
+          args=(release --github-output)
+          if [ -n "${INPUT_PACKAGES// /}" ]; then
+            args+=(--packages "$INPUT_PACKAGES")
+          fi
+          if [ -n "${INPUT_APPS// /}" ]; then
+            args+=(--apps "$INPUT_APPS")
+          fi
+          if [ "$CREATE_RELEASE" != "true" ]; then
+            args+=(--include-existing-apps)
+          fi
+
+          plan_out=$(fai run -p monorepo --locked --no-daemon -- "${args[@]}")
+          echo "$plan_out"
+          if ! printf '%s\n' "$plan_out" | grep -q '^fai_version='; then
+            echo "monorepo release planner failed"
+            exit 1
+          fi
+          printf '%s\n' "$plan_out" >> "$GITHUB_OUTPUT"
 
   publish-packages:
     name: Publish packages
-    needs: validate-selection
-    if: ${{ inputs.publish_packages }}
+    needs: plan
+    if: ${{ inputs.publish_packages && needs.plan.outputs.has_packages == 'true' }}
     uses: ./.github/workflows/publish-packages.yml
     with:
-      intents: ${{ inputs.package_intents }}
+      intents: ${{ needs.plan.outputs.package_intents }}
       plan_only: ${{ inputs.packages_plan_only }}
 
-  release-fanvm:
-    name: Release fanvm
-    needs: [validate-selection, publish-packages]
-    if: ${{ always() && !cancelled() && needs.validate-selection.result == 'success' && inputs.release_fanvm && needs.publish-packages.result != 'failure' }}
-    uses: ./.github/workflows/release-fanvm.yml
+  release-apps:
+    name: Release ${{ matrix.app.name }}
+    needs: [plan, publish-packages]
+    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && inputs.release_apps && needs.plan.outputs.has_apps == 'true' && needs.publish-packages.result != 'failure' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps_json) }}
+    uses: ./.github/workflows/release-app.yml
     with:
-      version: ${{ inputs.fanvm_version }}
-      create_release: ${{ inputs.fanvm_create_release }}
-      prerelease: ${{ inputs.fanvm_prerelease }}
+      app: ${{ matrix.app.name }}
+      version: ${{ matrix.app.version }}
+      smoke_args: ${{ toJSON(matrix.app.smoke_args) }}
+      create_release: ${{ inputs.create_release }}
+      prerelease: ${{ inputs.prerelease }}

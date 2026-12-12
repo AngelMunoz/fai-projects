@@ -1,0 +1,49 @@
+module Main
+
+import cli.Args as Args
+import errorhandling.Results as Results
+
+/// Extended runtime adding `ProcessHost.Process` for running `git`.
+public type AppRuntime = {
+  clock : Clock,
+  concurrency : Concurrency,
+  console : Console,
+  env : Env,
+  fs : FileSystem,
+  net : Net,
+  process : ProcessHost.Process,
+  random : Random,
+  tls : Tls
+}
+
+public runtime : AppRuntime
+let runtime = {
+  clock = stdClock,
+  concurrency = stdConcurrency,
+  console = stdConsole,
+  env = stdEnv,
+  fs = stdFs,
+  net = stdNet,
+  process = ProcessHost.native,
+  random = stdRandom,
+  tls = stdTls
+}
+
+let dispatch host action =
+  let env = { output = Adapters.consoleOutput host, repo = Adapters.gitFsRepo host }
+  match action with
+  | Commands.PlanCi req -> Results.ignore (Commands.runCi env req)
+  | Commands.PlanRelease req -> Results.ignore (Commands.runRelease env req)
+
+reportError : Console -> Result Unit String -> Unit / { Console }
+let reportError console result =
+  Results.ignoreError (Results.teeError (fun message ->
+    console.writeError ("error: " ++ message ++ "\n")) result)
+
+public main : AppRuntime -> Unit / { Concurrency, Console, Env, FileSystem, ProcessHost.Process }
+let main host =
+  match Cli.parseArgs (host.env.args ()) with
+  | Ok (Args.Help text) -> host.console.writeLine text
+  | Ok (Args.Version text) -> host.console.writeLine text
+  | Err err -> host.console.writeError (Args.errorToString err ++ "\n")
+  | Ok (Args.Parsed action) -> reportError host.console (dispatch host action)
