@@ -1,0 +1,95 @@
+module Cli
+
+import cli.Args as Args
+import errorhandling.Require as Require
+import errorhandling.Results as Results
+
+let versionSpecValue =
+  Args.custom "VERSION" (fun text ->
+    Domain.parseVersionSpec text |> Results.mapError Domain.errorToString) Domain.versionSpecToString
+
+let resolveSelection defaultToLts rawSpec useLts useCurrent =
+  if useLts && useCurrent then
+    Err "cannot combine --lts and --current"
+  else
+    match rawSpec with
+    | Some spec ->
+      Require.isFalse "cannot combine a VERSION argument with --lts or --current" (useLts || useCurrent) |> Results.map (fun _ ->
+        spec)
+    | None ->
+      if useLts then
+        Ok Domain.Lts
+      else if useCurrent then
+        Ok Domain.Current
+      else if defaultToLts then Ok Domain.Lts else Err "specify a VERSION, --lts, or --current"
+
+let validateTuple defaultToLts tuple =
+  match tuple with
+  | (spec, lts, current) -> resolveSelection defaultToLts spec lts current
+
+let versionSelectorParser defaultToLts =
+  Args.succeed (fun spec lts current ->
+    (spec, lts, current)) |> Args.andMap (Args.optionalArgument versionSpecValue (Args.positional "VERSION" "Node.js version (e.g. 22, 22.14, 22.14.0, lts, current)")) |> Args.andMap (Args.flag (Args.named "lts" "Target the latest LTS release" |> Args.short 'l')) |> Args.andMap (Args.flag (Args.named "current" "Target the latest Current release" |> Args.short 'c')) |> Args.validateWith (validateTuple defaultToLts)
+
+let installParser =
+  Args.succeed (fun spec setDefault -> Commands.Install {
+    setDefault = setDefault,
+    spec = spec
+  }) |> Args.andMap (versionSelectorParser true) |> Args.andMap (Args.flag (Args.named "default" "Activate the installed version as default" |> Args.short 'd'))
+
+let useParser = Args.map Commands.Use (versionSelectorParser false)
+
+let uninstallParser = Args.map Commands.Uninstall (versionSelectorParser false)
+
+let validateListAction action =
+  match action with
+  | Commands.ListVersions req ->
+    Require.filter (fun r ->
+      r.limit >= 0) "--limit must be 0 or greater" req |> Results.map Commands.ListVersions
+  | other -> Ok other
+
+let listParser =
+  Args.succeed (fun remote update limit -> Commands.ListVersions {
+    limit = limit,
+    remote = remote || update,
+    update = update
+  }) |> Args.andMap (Args.flag (Args.named "remote" "Show remote Node.js releases from the index" |> Args.short 'r')) |> Args.andMap (Args.flag (Args.named "update" "Refresh the cached Node.js release index (implies --remote)" |> Args.short 'u')) |> Args.andMap (Args.optionWithDefault 25 Args.int (Args.named "limit" "Maximum remote rows to display (0 for all)" |> Args.short 'n')) |> Args.validateWith validateListAction
+
+/// Complete CLI program definition for `fanvm`.
+public program : Args.Program Commands.Action
+let program =
+  let info =
+    Args.described "fanvm" "A Node.js version manager written in Fai" |> Args.version "fanvm 0.1.0"
+  Args.program info (Args.commands [
+    Args.command "install" "Install a Node.js version (defaults to latest LTS)" installParser,
+    Args.command "use" "Activate an installed Node.js version" useParser,
+    Args.command "uninstall" "Remove an installed Node.js version" uninstallParser,
+    Args.command "list" "List installed or remote Node.js versions" listParser
+  ])
+
+/// Parse raw CLI arguments (excluding executable name) into a typed action.
+/// When invoked with no arguments, displays the program help text.
+public parseArgs : List String -> Result (Args.Outcome Commands.Action) Args.Error
+let parseArgs argv =
+  match argv with
+  | [] -> Args.help program |> Results.map Args.Help
+  | _ -> Args.parse program argv
+example: (match parseArgs [] with
+| Ok (Args.Help text) -> String.contains text "Usage: fanvm"
+| _ -> false)
+example: parseArgs [
+  "install",
+  "--default"
+] = Ok (Args.Parsed (Commands.Install { setDefault = true, spec = Domain.Lts }))
+example: parseArgs ["use", "22"] = Ok (Args.Parsed (Commands.Use (Domain.Major 22)))
+example: parseArgs [
+  "uninstall",
+  "22.14.0"
+] = Ok (Args.Parsed (Commands.Uninstall (Domain.Patch 22 14 0)))
+example: parseArgs [
+  "list",
+  "-r",
+  "-u",
+  "-n",
+  "10"
+] = Ok (Args.Parsed (Commands.ListVersions { limit = 10, remote = true, update = true }))

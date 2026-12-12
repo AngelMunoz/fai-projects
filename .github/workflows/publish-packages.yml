@@ -1,0 +1,110 @@
+name: Publish Packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      intents:
+        description: "Space-separated fai publish intents (e.g. errorhandling=0.1.0 platform=0.1.0)"
+        required: true
+        type: string
+        default: "errorhandling=0.1.0 platform=0.1.0"
+      plan_only:
+        description: "Dry-run validation only (fai publish --plan); uncheck to tag and push"
+        required: false
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      intents:
+        description: "Space-separated fai publish intents (e.g. errorhandling=0.1.0 platform=0.1.0)"
+        required: false
+        type: string
+        default: "errorhandling=0.1.0 platform=0.1.0"
+      plan_only:
+        description: "Dry-run validation only (fai publish --plan); false to tag and push"
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: publish-packages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: ${{ inputs.plan_only && 'Plan package release' || 'Publish packages' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install Fai toolchain
+        shell: bash
+        run: |
+          FAI_VERSION=$(awk -F'"' '/^version *= *"/ { print $2; exit }' fai.toml)
+          if [ -z "$FAI_VERSION" ]; then
+            echo "Could not determine Fai toolchain version from fai.toml"
+            exit 1
+          fi
+          curl -fsSL "https://github.com/Krzysztof-Cieslak/fai/releases/download/v${FAI_VERSION}/install.sh" -o "$RUNNER_TEMP/install.sh"
+          sh "$RUNNER_TEMP/install.sh" --version "${FAI_VERSION}" --home "$HOME/.fai" --no-modify-path
+          echo "$HOME/.fai/bin" >> "$GITHUB_PATH"
+
+      - name: Configure Git identity
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Verify workspace before publish
+        shell: bash
+        run: |
+          fai fmt --check
+          fai check --locked --no-daemon
+          fai test --locked --no-daemon
+
+      - name: Run fai publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INTENTS: ${{ inputs.intents }}
+          PLAN_ONLY: ${{ inputs.plan_only }}
+        run: |
+          set -f
+          read -r -a intent_args <<< "$INTENTS"
+          if [ "${#intent_args[@]}" -eq 0 ]; then
+            echo "No publish intents provided"
+            exit 1
+          fi
+
+          repo_lower="${GITHUB_REPOSITORY,,}"
+
+          # Fai 0.1.0 validates dependent Git packages against remote tags, so
+          # dependent packages (e.g. errorhandling -> platform) must be published
+          # sequentially in dependency order rather than in one batch invocation.
+          if [ "$PLAN_ONLY" = "true" ]; then
+            bare="$RUNNER_TEMP/plan-origin.git"
+            rm -rf "$bare"
+            git clone --bare . "$bare"
+            git remote set-url origin "$bare"
+            git config --global --add "url.${bare}.insteadOf" "https://github.com/${GITHUB_REPOSITORY}.git"
+            if [ "$repo_lower" != "$GITHUB_REPOSITORY" ]; then
+              git config --global --add "url.${bare}.insteadOf" "https://github.com/${repo_lower}.git"
+            fi
+            for intent in "${intent_args[@]}"; do
+              echo "=== Dry-run publish (local mirror): ${intent} ==="
+              fai publish "$intent" --remote origin --branch "${GITHUB_REF_NAME}" --no-daemon
+            done
+          else
+            git config --global --add "url.https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git.insteadOf" "https://github.com/${GITHUB_REPOSITORY}.git"
+            if [ "$repo_lower" != "$GITHUB_REPOSITORY" ]; then
+              git config --global --add "url.https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git.insteadOf" "https://github.com/${repo_lower}.git"
+            fi
+            for intent in "${intent_args[@]}"; do
+              echo "=== Publishing: ${intent} ==="
+              fai publish "$intent" --remote origin --branch "${GITHUB_REF_NAME}" --no-daemon
+            done
+          fi

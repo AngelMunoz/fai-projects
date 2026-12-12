@@ -3,6 +3,5 @@ manifest-version = 1
 [package]
 name = "errorhandling"
 version = "0.1.0"
-publish = false
 fai-version = "^0.1.0"
 description = "Option, Result and Validation combinators in the style of FsToolkit.ErrorHandling (sync only)"

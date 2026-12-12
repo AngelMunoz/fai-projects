@@ -1,0 +1,333 @@
+module Domain
+
+import errorhandling.Options as Options
+import errorhandling.Require as Require
+import errorhandling.Results as Results
+import json.JsonDecode as JD
+import platform.Platform as Platform
+
+/// A single release entry from the Node.js distribution `index.json`.
+public type NodeRelease = {
+  date : String,
+  files : List String,
+  lts : Option String,
+  npm : Option String,
+  security : Bool,
+  version : String
+}
+
+/// What Node.js version a user asked for.
+public type VersionSpec =
+  | Lts
+  | Current
+  | Major Int
+  | Minor Int Int
+  | Patch Int Int Int
+
+/// Structured errors across `fanvm`; formatted to stderr only at the CLI edge.
+public type Error =
+  | InvalidVersion String
+  | VersionNotFound VersionSpec
+  | VersionNotInstalled String
+  | UnsupportedPlatform String
+  | ConfigError String
+  | IndexUnavailable String
+  | NetworkError String
+  | StorageError String
+  | ArchiveError String
+  | ActivationError String
+
+/// One display row for `fanvm list`.
+public type VersionRow = { active : Bool, installed : Bool, lts : Option String, version : String }
+
+/// Human-readable representation of a `VersionSpec`.
+public versionSpecToString : VersionSpec -> String
+let versionSpecToString spec =
+  match spec with
+  | Lts -> "lts"
+  | Current -> "current"
+  | Major major -> "v" ++ Int.toString major
+  | Minor major minor -> "v" ++ Int.toString major ++ "." ++ Int.toString minor
+  | Patch major minor patch ->
+    "v" ++ Int.toString major ++ "." ++ Int.toString minor ++ "." ++ Int.toString patch
+example: versionSpecToString Lts = "lts"
+example: versionSpecToString (Minor 22 11) = "v22.11"
+example: versionSpecToString (Patch 22 11 0) = "v22.11.0"
+
+/// Render a domain error for user output.
+public errorToString : Error -> String
+let errorToString error =
+  match error with
+  | InvalidVersion raw -> "invalid version specifier: " ++ raw
+  | VersionNotFound spec -> "no matching Node.js release found for " ++ versionSpecToString spec
+  | VersionNotInstalled version -> "Node.js " ++ version ++ " is not installed"
+  | UnsupportedPlatform message -> "unsupported platform: " ++ message
+  | ConfigError message -> "configuration error: " ++ message
+  | IndexUnavailable message -> "release index unavailable: " ++ message
+  | NetworkError message -> "network error: " ++ message
+  | StorageError message -> "storage error: " ++ message
+  | ArchiveError message -> "archive extraction failed: " ++ message
+  | ActivationError message -> "could not activate Node.js version: " ++ message
+example: errorToString (VersionNotInstalled "v22.14.0") = "Node.js v22.14.0 is not installed"
+
+let parseNonNegativeInt text = Int.fromString text |> Options.filter (fun value -> value >= 0)
+
+let stripLeadingV text =
+  let head = String.take 1 text
+  if head = "v" || head = "V" then String.drop 1 text else text
+
+let parsePart raw text = parseNonNegativeInt text |> Require.some (InvalidVersion raw)
+
+/// Parse a user-supplied version specifier such as `"lts"`, `"current"`,
+/// `"22"`, `"v22.14"`, or `"22.14.0"`.
+public parseVersionSpec : String -> Result VersionSpec Error
+let parseVersionSpec raw =
+  let cleaned = String.toLower (String.trim raw)
+  if cleaned = "" then
+    Err (InvalidVersion raw)
+  else if cleaned = "lts" then
+    Ok Lts
+  else if cleaned = "current" || cleaned = "latest" then
+    Ok Current
+  else
+    match String.split "." (stripLeadingV cleaned) with
+    | [majorText] -> parsePart raw majorText |> Results.map Major
+    | [majorText, minorText] ->
+      Results.map2 Minor (parsePart raw majorText) (parsePart raw minorText)
+    | [majorText, minorText, patchText] ->
+      Results.map3 Patch (parsePart raw majorText) (parsePart raw minorText) (parsePart raw patchText)
+    | _ -> Err (InvalidVersion raw)
+example: parseVersionSpec "lts" = Ok Lts
+example: parseVersionSpec "current" = Ok Current
+example: parseVersionSpec "22" = Ok (Major 22)
+example: parseVersionSpec "v22.14" = Ok (Minor 22 14)
+example: parseVersionSpec "v22.14.0" = Ok (Patch 22 14 0)
+example: parseVersionSpec "22.abc" = Err (InvalidVersion "22.abc")
+example: parseVersionSpec "" = Err (InvalidVersion "")
+
+let flattenTriple nested =
+  match nested with
+  | (major, (minor, patch)) -> (major, minor, patch)
+
+/// Parse a concrete `"vMAJOR.MINOR.PATCH"` tag into a `(major, minor, patch)` triple.
+public parseConcreteVersion : String -> Option (Int * Int * Int)
+let parseConcreteVersion version =
+  match String.split "." (stripLeadingV (String.trim version)) with
+  | [majorText, minorText, patchText] ->
+    Options.zip (parseNonNegativeInt majorText) (Options.zip (parseNonNegativeInt minorText) (parseNonNegativeInt patchText)) |> Options.map flattenTriple
+  | _ -> None
+example: parseConcreteVersion "v22.14.0" = Some (22, 14, 0)
+example: parseConcreteVersion "v20.18.3" = Some (20, 18, 3)
+example: parseConcreteVersion "not-a-version" = None
+
+/// Compare two version strings descending (newest first).
+public compareVersionDesc : String -> String -> Int
+let compareVersionDesc first second =
+  match (parseConcreteVersion first, parseConcreteVersion second) with
+  | (Some a, Some b) -> compare b a
+  | (Some _, None) -> -1
+  | (None, Some _) -> 1
+  | (None, None) -> compare second first
+example: compareVersionDesc "v22.14.0" "v20.18.0" < 0
+example: compareVersionDesc "v22.2.0" "v22.10.0" > 0
+
+/// Whether a concrete version string (e.g. `"v22.14.0"`) matches a numeric `VersionSpec`.
+public matchesVersionString : VersionSpec -> String -> Bool
+let matchesVersionString spec version =
+  match (spec, parseConcreteVersion version) with
+  | (Major major, Some (vMajor, _, _)) -> vMajor = major
+  | (Minor major minor, Some (vMajor, vMinor, _)) -> vMajor = major && vMinor = minor
+  | (Patch major minor patch, Some (vMajor, vMinor, vPatch)) ->
+    vMajor = major && vMinor = minor && vPatch = patch
+  | _ -> false
+example: matchesVersionString (Major 22) "v22.14.0" = true
+example: matchesVersionString (Major 2) "v22.14.0" = false
+example: matchesVersionString (Minor 22 14) "v22.14.0" = true
+example: matchesVersionString (Patch 22 14 0) "v22.14.0" = true
+
+let isStableVersion version = parseConcreteVersion version <> None
+
+/// Find the first matching release in `releases` (assumed newest-first, as in `index.json`).
+/// `Current` skips prerelease entries (such as `-alpha`) when a stable release is available.
+public resolveRelease : VersionSpec -> List NodeRelease -> Result NodeRelease Error
+let resolveRelease spec releases =
+  let found =
+    match spec with
+    | Lts -> List.find (fun item -> item.lts <> None) releases
+    | Current ->
+      List.find (fun item ->
+        isStableVersion item.version) releases |> Options.orElseWith (fun _ -> List.head releases)
+    | _ -> List.find (fun item -> matchesVersionString spec item.version) releases
+  Require.some (VersionNotFound spec) found
+
+let requireInstalled sortedInstalled release =
+  Require.filterWith (fun version ->
+    List.member version sortedInstalled) VersionNotInstalled release.version
+
+/// Resolve a `VersionSpec` against locally installed version names (newest-first),
+/// falling back to the cached release index when `Lts` or `Current` is requested.
+public resolveInstalledVersion : VersionSpec -> List String -> Option (List NodeRelease) -> Result String Error
+let resolveInstalledVersion spec installed cachedReleases =
+  let sortedInstalled = List.sortBy compareVersionDesc installed
+  match spec with
+  | Lts ->
+    cachedReleases |> Require.some (IndexUnavailable "cached index is required to resolve 'lts'") |> Results.bind (resolveRelease Lts) |> Results.bind (requireInstalled sortedInstalled)
+  | Current ->
+    cachedReleases |> Options.map (fun releases ->
+      resolveRelease Current releases |> Results.bind (requireInstalled sortedInstalled)) |> Options.withDefault (Require.head (VersionNotFound Current) sortedInstalled)
+  | _ ->
+    List.find (matchesVersionString spec) sortedInstalled |> Require.some (VersionNotInstalled (versionSpecToString spec))
+example: resolveInstalledVersion (Major 22) [
+  "v20.18.0",
+  "v22.14.0",
+  "v22.11.0"
+] None = Ok "v22.14.0"
+example: resolveInstalledVersion (Patch 22 14 0) [
+  "v20.18.0"
+] None = Err (VersionNotInstalled "v22.14.0")
+
+/// Map a `Platform.Os` to the token used in Node.js distribution URLs.
+public nodeOsToken : Platform.Os -> Result String Error
+let nodeOsToken os =
+  match os with
+  | Platform.Windows -> Ok "win"
+  | Platform.MacOs -> Ok "darwin"
+  | Platform.Linux -> Ok "linux"
+  | other -> Err (UnsupportedPlatform (Platform.osLabel other))
+example: nodeOsToken Platform.Windows = Ok "win"
+example: nodeOsToken Platform.MacOs = Ok "darwin"
+example: nodeOsToken Platform.Linux = Ok "linux"
+example: nodeOsToken Platform.FreeBsd = Err (UnsupportedPlatform "FreeBSD")
+
+/// Map a `Platform.Arch` to the token used in Node.js distribution URLs.
+public nodeArchToken : Platform.Arch -> Result String Error
+let nodeArchToken arch =
+  match arch with
+  | Platform.X64 -> Ok "x64"
+  | Platform.Arm64 -> Ok "arm64"
+  | Platform.X86 -> Ok "x86"
+  | Platform.ArmV7 -> Ok "armv7l"
+  | other -> Err (UnsupportedPlatform (Platform.archLabel other))
+example: nodeArchToken Platform.X64 = Ok "x64"
+example: nodeArchToken Platform.Arm64 = Ok "arm64"
+example: nodeArchToken Platform.ArmV7 = Ok "armv7l"
+
+/// Archive extension used by Node.js official builds on `os`.
+public archiveExtension : Platform.Os -> String
+let archiveExtension os =
+  match os with
+  | Platform.Windows -> ".zip"
+  | _ -> ".tar.gz"
+example: archiveExtension Platform.Windows = ".zip"
+example: archiveExtension Platform.Linux = ".tar.gz"
+
+/// The top-level folder name inside a Node.js release archive.
+public archiveStem : Platform.Os -> Platform.Arch -> String -> Result String Error
+let archiveStem os arch version =
+  Results.map2 (fun osToken archToken ->
+    "node-" ++ version ++ "-" ++ osToken ++ "-" ++ archToken) (nodeOsToken os) (nodeArchToken arch)
+example: archiveStem Platform.Windows Platform.X64 "v22.14.0" = Ok "node-v22.14.0-win-x64"
+example: archiveStem Platform.MacOs Platform.Arm64 "v22.14.0" = Ok "node-v22.14.0-darwin-arm64"
+
+/// Normalize a mirror base URL by trimming trailing slashes.
+public normalizeBaseUrl : String -> String
+let normalizeBaseUrl url =
+  let trimmed = String.trim url
+  if String.length trimmed > 0 && String.drop (String.length trimmed - 1) trimmed = "/" then
+    normalizeBaseUrl (String.take (String.length trimmed - 1) trimmed)
+  else
+    trimmed
+example: normalizeBaseUrl "https://nodejs.org/dist/" = "https://nodejs.org/dist"
+example: normalizeBaseUrl "https://nodejs.org/dist" = "https://nodejs.org/dist"
+
+/// Compute the archive download URL for a concrete release version.
+public archiveUrl : String -> Platform.Os -> Platform.Arch -> String -> Result String Error
+let archiveUrl baseUrl os arch version =
+  archiveStem os arch version |> Results.map (fun stem ->
+    normalizeBaseUrl baseUrl ++ "/" ++ version ++ "/" ++ stem ++ archiveExtension os)
+example: archiveUrl "https://nodejs.org/dist/" Platform.Windows Platform.X64 "v22.14.0" = Ok "https://nodejs.org/dist/v22.14.0/node-v22.14.0-win-x64.zip"
+example: archiveUrl "https://nodejs.org/dist" Platform.Linux Platform.Arm64 "v22.14.0" = Ok "https://nodejs.org/dist/v22.14.0/node-v22.14.0-linux-arm64.tar.gz"
+
+/// Decode Node.js's polymorphic `lts` field (`false` or a codename string).
+let ltsDecoder = JD.oneOf [JD.map (fun _ -> None) JD.bool, JD.map Some JD.string]
+
+let releaseDecoder =
+  JD.succeed (fun version date files npm lts security -> {
+    date = date,
+    files = files,
+    lts = lts,
+    npm = npm,
+    security = security,
+    version = version
+  }) |> JD.andMap (JD.field "version" JD.string) |> JD.andMap (JD.field "date" JD.string) |> JD.andMap (JD.field "files" (JD.list JD.string)) |> JD.andMap (JD.optionalField "npm" JD.string) |> JD.andMap (JD.field "lts" ltsDecoder) |> JD.andMap (JD.field "security" JD.bool)
+
+/// Decode a Node.js `index.json` document into a list of releases.
+public decodeReleases : String -> Result (List NodeRelease) Error
+let decodeReleases text =
+  JD.fromString (JD.list releaseDecoder) text |> Results.mapError (fun err ->
+    IndexUnavailable (JD.readErrorToString err))
+example: (match decodeReleases "[{\"version\":\"v22.14.0\",\"date\":\"2025-02-11\",\"files\":[\"win-x64-zip\"],\"npm\":\"10.9.2\",\"lts\":\"Jod\",\"security\":false},{\"version\":\"v23.8.0\",\"date\":\"2025-02-13\",\"files\":[],\"lts\":false,\"security\":true}]" with
+| Ok [first, second] ->
+  first.version = "v22.14.0" && first.lts = Some "Jod" && second.lts = None && second.security
+| _ -> false)
+
+/// Build sorted display rows for `fanvm list`.
+/// When `remoteReleases` is `Some releases`, rows follow the remote list (capped
+/// at `limit` entries) with installed/active flags merged in. When `None`, only
+/// installed versions are returned, newest first.
+public buildVersionRows : Int -> List String -> Option String -> Option (List NodeRelease) -> List VersionRow
+let buildVersionRows limit installed active remoteReleases =
+  let installedSet = HashSet.fromList installed
+  match remoteReleases with
+  | None ->
+    let sorted = List.sortBy compareVersionDesc installed
+    List.map (fun version -> {
+      active = active = Some version,
+      installed = true,
+      lts = None,
+      version = version
+    }) sorted
+  | Some releases ->
+    let capped = if limit > 0 then List.take limit releases else releases
+    List.map (fun release -> {
+      active = active = Some release.version,
+      installed = HashSet.member release.version installedSet,
+      lts = release.lts,
+      version = release.version
+    }) capped
+
+let repeatSpace count acc = if count <= 0 then acc else repeatSpace (count - 1) (acc ++ " ")
+
+let padRight width text =
+  let missing = width - String.length text
+  if missing <= 0 then text else text ++ repeatSpace missing ""
+
+let statusLabel row =
+  if row.active then "active" else if row.installed then "installed" else "remote"
+
+let ltsLabel row = Option.withDefault "-" row.lts
+
+let maxLength best item =
+  let len = String.length item
+  if len > best then len else best
+
+let maxWidth header values = List.foldl maxLength (String.length header) values
+
+let formatRow versionWidth statusWidth row =
+  let prefix = if row.active then "* " else "  "
+  prefix ++ padRight versionWidth row.version ++ "  " ++ padRight statusWidth (statusLabel row) ++ "  " ++ ltsLabel row
+
+/// Format version rows as a clean aligned text table.
+public formatVersionTable : List VersionRow -> String
+let formatVersionTable rows =
+  if rows = [] then
+    "No Node.js versions found."
+  else
+    let versionWidth = maxWidth "VERSION" (List.map (fun r -> r.version) rows)
+    let statusWidth = maxWidth "STATUS" (List.map statusLabel rows)
+    let ltsWidth = maxWidth "LTS" (List.map ltsLabel rows)
+    let header =
+      padRight versionWidth "VERSION" ++ "  " ++ padRight statusWidth "STATUS" ++ "  " ++ padRight ltsWidth "LTS"
+    let separator = String.join "" (List.map (fun _ -> "-") (List.range 0 (String.length header)))
+    let body = List.map (formatRow versionWidth statusWidth) rows
+    String.join "\n" (("  " ++ header) :: ("  " ++ separator) :: body)

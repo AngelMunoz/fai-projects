@@ -1,0 +1,332 @@
+module Adapters
+
+import errorhandling.Options as Options
+import errorhandling.Require as Require
+import errorhandling.Results as Results
+import errorhandling.Traverse as Traverse
+import http_client.HttpClient as HttpClient
+import platform.Platform as Platform
+import process.Process as Process
+
+let userAgent = "fanvm/0.1.0"
+
+let defaultMirror = "https://nodejs.org/dist"
+
+/// Adapt Fai's `Process` package to `Platform.Runner`.
+public processRunner : { concurrency : Concurrency, process : ProcessHost.Process | _ } -> Platform.Runner { Concurrency, ProcessHost.Process }
+let processRunner host = {
+  run = fun program args ->
+    Process.run host Process.defaults (Process.command program args) |> Results.bind Process.expectSuccess |> Results.bind Process.stdoutText |> Results.map String.trim |> Results.mapError Process.errorToString
+}
+
+let joinChild parent child =
+  Path.fromString child |> Results.map (Path.join parent) |> Results.mapError (fun err ->
+    Domain.ConfigError (Path.errorToString err))
+
+let parseCustomHome custom =
+  String.trim custom |> Require.filter (fun text ->
+    text <> "") (Domain.ConfigError "FANVM_HOME is set but empty") |> Results.bind (fun trimmed ->
+    Path.fromString trimmed |> Results.mapError (fun err ->
+      Domain.ConfigError (Path.errorToString err)))
+
+resolveHomeDir : Env -> Platform.Os -> Result Path Domain.Error / { Env }
+let resolveHomeDir env os =
+  match env.get "FANVM_HOME" with
+  | Some custom -> parseCustomHome custom
+  | None ->
+    Platform.localDataDirectory env os |> Require.some (Domain.ConfigError "could not determine user local data directory; set FANVM_HOME") |> Results.bind (fun dataDir ->
+      joinChild dataDir "fanvm")
+
+resolveBaseUrl : Env -> Result String Domain.Error / { Env }
+let resolveBaseUrl env =
+  env.get "FANVM_MIRROR" |> Options.orElseWith (fun _ ->
+    env.get "NVM_SOURCE_BASE_URL") |> Option.withDefault defaultMirror |> Domain.normalizeBaseUrl |> Require.filter (fun url ->
+    url <> "") (Domain.ConfigError "FANVM_MIRROR must not be empty")
+
+let validatePlatform info =
+  Results.map2 (fun _ _ -> info) (Domain.nodeOsToken info.os) (Domain.nodeArchToken info.arch)
+
+let buildConfig info homeDir baseUrl =
+  Results.map3 (fun versionsDir currentLink indexPath -> {
+    arch = info.arch,
+    baseUrl = baseUrl,
+    currentLink = currentLink,
+    homeDir = homeDir,
+    indexPath = indexPath,
+    os = info.os,
+    versionsDir = versionsDir
+  }) (joinChild homeDir "versions") (joinChild homeDir "current") (joinChild homeDir "index.json")
+
+resolveConfigFor : { env : Env | _ } -> Platform.Info -> Result Capabilities.Config Domain.Error / { Env }
+let resolveConfigFor host info =
+  Results.map2 (buildConfig info) (resolveHomeDir host.env info.os) (resolveBaseUrl host.env) |> Results.bind identity
+
+/// Detect host OS/arch and validate all paths and settings once at startup.
+public resolveConfig : { env : Env | _ } -> Platform.Runner 'e -> Result Capabilities.Config Domain.Error / { Env | 'e }
+let resolveConfig host runner =
+  Platform.detect host.env runner |> Results.mapError Domain.ConfigError |> Results.bind validatePlatform |> Results.bind (resolveConfigFor host)
+
+pumpStream : FileSystem -> Writer -> Stream Bytes { Concurrency, Net, Tls } -> Result Unit HttpClient.Error / { Concurrency, FileSystem, Net, Tls }
+let pumpStream fs writer stream =
+  match Stream.uncons stream with
+  | Err message -> Err (HttpClient.ConsumerFailure message)
+  | Ok None -> Ok ()
+  | Ok (Some (chunk, rest)) ->
+    fs.writeChunk writer chunk |> Results.mapError (fun fsErr ->
+      HttpClient.ConsumerFailure (FileSystem.errorToString fsErr)) |> Results.bind (fun _ ->
+      pumpStream fs writer rest)
+
+let scopeErrorToHttpError error =
+  match error with
+  | FileSystem.OpenError err -> HttpClient.ConsumerFailure (FileSystem.errorToString err)
+  | FileSystem.OpenAndCloseError openErr _ ->
+    HttpClient.ConsumerFailure (FileSystem.errorToString openErr)
+  | FileSystem.BodyError httpErr -> httpErr
+  | FileSystem.CloseError err -> HttpClient.ConsumerFailure (FileSystem.errorToString err)
+  | FileSystem.BodyAndCloseError httpErr _ -> httpErr
+
+writeResponseToFile : { concurrency : Concurrency, fs : FileSystem | _ } -> Path -> HttpClient.Response (Stream Bytes { Concurrency, Net, Tls }) -> Result Unit HttpClient.Error / { Concurrency, FileSystem, Net, Tls }
+let writeResponseToFile host destination response =
+  File.withWriter host FileSystem.Truncate destination (fun writer ->
+    pumpStream host.fs writer response.body) |> Results.mapError scopeErrorToHttpError
+
+let pathString path =
+  Path.toString path |> Results.mapError (fun err -> Domain.StorageError (Path.errorToString err))
+
+// Workaround for upstream Fai 0.1.0 Windows runtime bug: `fai-runtime/src/reactor.rs`
+// `finish_connect` treats `peer_addr() == Ok(_)` as connect completion, which fires
+// early on Windows non-blocking sockets and fails the first send with WSAENOTCONN
+// (os error 10057). Remove this fallback once upstream Fai waits for socket writability.
+curlFetchText : Platform.Runner 'e -> String -> Result String Domain.Error / 'e
+let curlFetchText runner url =
+  runner.run "curl" ["-fsSL", "-A", userAgent, url] |> Results.mapError Domain.NetworkError
+
+curlDownloadFile : Platform.Runner 'e -> String -> Path -> Result Unit Domain.Error / 'e
+let curlDownloadFile runner url destination =
+  pathString destination |> Results.bind (fun destText ->
+    runner.run "curl" [
+      "-fsSL",
+      "-A",
+      userAgent,
+      "-o",
+      destText,
+      url
+    ] |> Results.ignore |> Results.mapError Domain.NetworkError)
+
+downloadArchiveWith : { concurrency : Concurrency, fs : FileSystem, process : ProcessHost.Process | _ } -> HttpClient.Client -> String -> Path -> Result Unit Domain.Error / { Clock, Concurrency, FileSystem, Net, ProcessHost.Process, Tls }
+let downloadArchiveWith host client url destination =
+  let req = HttpClient.get url |> HttpClient.header "User-Agent" userAgent |> HttpClient.expectBytes
+  HttpClient.withResponse client (writeResponseToFile host destination) req |> Results.teeError (fun _ ->
+    Results.ignoreError (host.fs.removeFile destination)) |> Results.eitherBind Ok (fun err ->
+    match err with
+    | HttpClient.Transport _ -> curlDownloadFile (processRunner host) url destination
+    | other -> Err (Domain.NetworkError (HttpClient.errorToString other)))
+
+fetchIndexWith : { concurrency : Concurrency, process : ProcessHost.Process | _ } -> HttpClient.Client -> Capabilities.Config -> Unit -> Result String Domain.Error / { Clock, Concurrency, Net, ProcessHost.Process, Tls }
+let fetchIndexWith host client config _ =
+  let url = config.baseUrl ++ "/index.json"
+  let req = HttpClient.get url |> HttpClient.header "User-Agent" userAgent |> HttpClient.expectText
+  HttpClient.send client req |> Results.eitherBind (fun response ->
+    Ok response.body) (fun err ->
+    match err with
+    | HttpClient.Transport _ -> curlFetchText (processRunner host) url
+    | other -> Err (Domain.NetworkError (HttpClient.errorToString other)))
+
+/// Build the HTTP-backed `Registry` capability using a scoped `HttpClient.Client`.
+public httpRegistry : { concurrency : Concurrency, fs : FileSystem, process : ProcessHost.Process | _ } -> HttpClient.Client -> Capabilities.Config -> Capabilities.Registry { Clock, Concurrency, FileSystem, Net, ProcessHost.Process, Tls }
+let httpRegistry host client config = {
+  downloadArchive = downloadArchiveWith host client,
+  fetchIndex = fetchIndexWith host client config
+}
+
+let storageError err = Domain.StorageError (FileSystem.errorToString err)
+
+let childPath parent segment =
+  Path.fromString segment |> Results.mapError (fun err ->
+    Domain.StorageError (Path.errorToString err)) |> Results.map (Path.join parent)
+
+removeTreeIfPresent : FileSystem -> Path -> Result Unit Domain.Error / { FileSystem }
+let removeTreeIfPresent fs path =
+  match fs.linkMetadata path with
+  | Err err -> if err.kind = FileSystem.NotFound then Ok () else Err (storageError err)
+  | Ok _ -> fs.removeTree path |> Results.mapError storageError
+
+let isDirectoryEntry entry =
+  match entry.hint with
+  | Some FileSystem.Directory -> true
+  | None -> true
+  | _ -> false
+
+let pathText path = Path.toString path |> Options.ofResult
+
+/// Extract the installed version directory name from the `current` symlink target.
+/// On Windows `current` points at `<versions>/<version>`; on POSIX it points at `<versions>/<version>/bin`.
+public versionFromLinkTarget : Platform.Os -> Path -> Option String
+let versionFromLinkTarget os target =
+  match os with
+  | Platform.Windows -> Path.fileName target |> Options.bind pathText
+  | _ ->
+    Path.fileName target |> Options.bind pathText |> Options.bind (fun name ->
+      if name = "bin" then
+        Path.parent target |> Options.bind Path.fileName |> Options.bind pathText
+      else
+        Some name)
+
+configureEnvironment : { env : Env, fs : FileSystem | _ } -> Platform.Runner 'e -> Capabilities.Config -> Result Unit Domain.Error / { Env, FileSystem | 'e }
+let configureEnvironment host runner config =
+  match Results.zip (pathString config.homeDir) (pathString config.currentLink) with
+  | Ok (homeText, linkText) ->
+    match config.os with
+    | Platform.Windows ->
+      match host.env.get "FANVM_NODE" with
+      | Some _ -> Ok ()
+      | None ->
+        let _ = Platform.setUserVariable runner config.os "FANVM_HOME" homeText
+        let _ = Platform.setUserVariable runner config.os "FANVM_NODE" linkText
+        Ok ()
+    | _ ->
+      Platform.ensureShellExports host host.env config.os "fanvm" [
+        ("FANVM_HOME", homeText),
+        ("FANVM_NODE", linkText),
+        ("PATH", "\"$FANVM_NODE:$PATH\"")
+      ] |> Results.ignore |> Results.mapError Domain.ActivationError
+  | Err _ -> Ok ()
+
+readActiveVersionWith : { fs : FileSystem | _ } -> Capabilities.Config -> Unit -> Result (Option String) Domain.Error / { FileSystem }
+let readActiveVersionWith host config _ =
+  match host.fs.readLink config.currentLink with
+  | Ok target -> Ok (versionFromLinkTarget config.os target)
+  | Err err -> if err.kind = FileSystem.NotFound then Ok None else Err (storageError err)
+
+activateTarget : { env : Env, fs : FileSystem | _ } -> Platform.Runner 'e -> Capabilities.Config -> String -> Path -> Bool -> Result Path Domain.Error / { Env, FileSystem | 'e }
+let activateTarget host runner config version targetDir exists =
+  Require.isTrue (Domain.VersionNotInstalled version) exists |> Results.bind (fun _ ->
+    Platform.replaceDirectoryLink host runner config.os targetDir config.currentLink |> Results.mapError Domain.ActivationError) |> Results.bind (fun _ ->
+    configureEnvironment host runner config) |> Results.map (fun _ -> config.currentLink)
+
+activateVersionDir : { env : Env, fs : FileSystem | _ } -> Platform.Runner 'e -> Capabilities.Config -> String -> Path -> Result Path Domain.Error / { Env, FileSystem | 'e }
+let activateVersionDir host runner config version versionDir =
+  let targetDirResult =
+    match config.os with
+    | Platform.Windows -> Ok versionDir
+    | _ -> childPath versionDir "bin"
+  targetDirResult |> Results.bind (fun targetDir ->
+    FileSystem.exists host.fs targetDir |> Results.mapError storageError |> Results.bind (activateTarget host runner config version targetDir))
+
+activateWith : { env : Env, fs : FileSystem | _ } -> Platform.Runner 'e -> Capabilities.Config -> String -> Result Path Domain.Error / { Env, FileSystem | 'e }
+let activateWith host runner config version =
+  childPath config.versionsDir version |> Results.bind (activateVersionDir host runner config version)
+
+runTarAndMove : { fs : FileSystem | _ } -> Platform.Runner 'e -> Capabilities.Config -> Path -> Path -> Path -> String -> (String * String) -> Result Path Domain.Error / { FileSystem | 'e }
+let runTarAndMove host runner config archivePath tempDir destDir stem pair =
+  let (archiveText, tempText) = pair
+  let tarArgs =
+    match config.os with
+    | Platform.Windows -> ["-xf", archiveText, "-C", tempText]
+    | _ -> ["-xzf", archiveText, "-C", tempText]
+  let extracted =
+    runner.run "tar" tarArgs |> Results.mapError Domain.ArchiveError |> Results.bind (fun _ ->
+      childPath tempDir stem) |> Results.bind (fun extractedDir ->
+      removeTreeIfPresent host.fs destDir |> Results.bind (fun _ ->
+        host.fs.rename extractedDir destDir |> Results.mapError storageError))
+  let _ = host.fs.removeTree tempDir
+  let _ = host.fs.removeFile archivePath
+  Results.map (fun _ -> destDir) extracted
+
+extractIntoDirs : { fs : FileSystem | _ } -> Platform.Runner 'e -> Capabilities.Config -> Path -> String -> (Path * Path) -> Result Path Domain.Error / { FileSystem | 'e }
+let extractIntoDirs host runner config archivePath stem dirs =
+  let (tempDir, destDir) = dirs
+  removeTreeIfPresent host.fs tempDir |> Results.bind (fun _ ->
+    host.fs.createDirectories tempDir |> Results.mapError storageError) |> Results.bind (fun _ ->
+    Results.zip (pathString archivePath) (pathString tempDir)) |> Results.bind (runTarAndMove host runner config archivePath tempDir destDir stem)
+
+extractAndInstallWith : { fs : FileSystem | _ } -> Platform.Runner 'e -> Capabilities.Config -> Path -> String -> String -> Result Path Domain.Error / { FileSystem | 'e }
+let extractAndInstallWith host runner config archivePath stem version =
+  Results.zip (childPath config.homeDir (".extract-" ++ version)) (childPath config.versionsDir version) |> Results.bind (extractIntoDirs host runner config archivePath stem)
+
+let directoryScopeError scopeErr =
+  match scopeErr with
+  | FileSystem.OpenError err -> storageError err
+  | FileSystem.OpenAndCloseError err _ -> storageError err
+  | FileSystem.BodyError err -> storageError err
+  | FileSystem.CloseError err -> storageError err
+  | FileSystem.BodyAndCloseError err _ -> storageError err
+
+listInstalledWith : { concurrency : Concurrency, fs : FileSystem | _ } -> Capabilities.Config -> Unit -> Result (List String) Domain.Error / { Concurrency, FileSystem }
+let listInstalledWith host config _ =
+  match Directory.list host 10000 config.versionsDir with
+  | Ok entries ->
+    entries |> List.filter isDirectoryEntry |> Traverse.traverseResultM (fun entry ->
+      pathString entry.name) |> Results.map (List.sortBy Domain.compareVersionDesc)
+  | Err (FileSystem.OpenError err) ->
+    if err.kind = FileSystem.NotFound then Ok [] else Err (storageError err)
+  | Err other -> Err (directoryScopeError other)
+
+readCachedIndexWith : { fs : FileSystem | _ } -> Capabilities.Config -> Unit -> Result (Option String) Domain.Error / { FileSystem }
+let readCachedIndexWith host config _ =
+  match host.fs.readFile config.indexPath with
+  | Ok text -> Ok (Some text)
+  | Err err -> if err.kind = FileSystem.NotFound then Ok None else Err (storageError err)
+
+removeCurrentSymlink : { fs : FileSystem | _ } -> Capabilities.Config -> Result Unit Domain.Error / { FileSystem }
+let removeCurrentSymlink host config =
+  match host.fs.linkMetadata config.currentLink with
+  | Ok meta ->
+    if meta.kind = FileSystem.SymbolicLink then
+      host.fs.removeDirectory config.currentLink |> Results.mapError storageError
+    else
+      Ok ()
+  | Err _ -> Ok ()
+
+unlinkCurrentIfMatches : { fs : FileSystem | _ } -> Capabilities.Config -> String -> Result Unit Domain.Error / { FileSystem }
+let unlinkCurrentIfMatches host config version =
+  let matchesActive =
+    readActiveVersionWith host config () |> Options.ofResult |> Options.bind identity |> Options.filter (fun current ->
+      current = version)
+  match matchesActive with
+  | Some _ -> removeCurrentSymlink host config
+  | None -> Ok ()
+
+removeExistingVersion : { fs : FileSystem | _ } -> Capabilities.Config -> String -> Path -> Bool -> Result Unit Domain.Error / { FileSystem }
+let removeExistingVersion host config version versionDir exists =
+  Require.isTrue (Domain.VersionNotInstalled version) exists |> Results.bind (fun _ ->
+    unlinkCurrentIfMatches host config version) |> Results.bind (fun _ ->
+    host.fs.removeTree versionDir |> Results.mapError storageError)
+
+removeVersionWith : { fs : FileSystem | _ } -> Capabilities.Config -> String -> Result Unit Domain.Error / { FileSystem }
+let removeVersionWith host config version =
+  childPath config.versionsDir version |> Results.bind (fun versionDir ->
+    FileSystem.exists host.fs versionDir |> Results.mapError storageError |> Results.bind (removeExistingVersion host config version versionDir))
+
+writeCachedIndexWith : { fs : FileSystem | _ } -> Capabilities.Config -> String -> Result Unit Domain.Error / { FileSystem }
+let writeCachedIndexWith host config text =
+  host.fs.createDirectories config.homeDir |> Results.mapError storageError |> Results.bind (fun _ ->
+    host.fs.writeFile config.indexPath text |> Results.mapError storageError)
+
+/// Build the local filesystem + `tar` + `Platform` implementation of `Store`.
+public fsStore : { concurrency : Concurrency, env : Env, fs : FileSystem, process : ProcessHost.Process | _ } -> Capabilities.Config -> Capabilities.Store { Concurrency, Env, FileSystem, ProcessHost.Process }
+let fsStore host config =
+  let runner = processRunner host
+  {
+    activate = activateWith host runner config,
+    activeVersion = readActiveVersionWith host config,
+    ensureLayout = fun _ ->
+      host.fs.createDirectories config.versionsDir |> Results.mapError storageError,
+    extractAndInstall = extractAndInstallWith host runner config,
+    isInstalled = fun version ->
+      childPath config.versionsDir version |> Results.bind (fun versionDir ->
+        FileSystem.exists host.fs versionDir |> Results.mapError storageError),
+    listInstalled = listInstalledWith host config,
+    readCachedIndex = readCachedIndexWith host config,
+    removeVersion = removeVersionWith host config,
+    writeCachedIndex = writeCachedIndexWith host config
+  }
+
+/// Console-backed implementation of `Ui`.
+public consoleUi : { console : Console | _ } -> Capabilities.Ui { Console }
+let consoleUi host = {
+  info = fun message -> host.console.writeLine message,
+  renderTable = fun rows -> host.console.writeLine (Domain.formatVersionTable rows),
+  success = fun message -> host.console.writeLine ("ok: " ++ message),
+  warn = fun message -> host.console.writeError ("warning: " ++ message ++ "\n")
+}

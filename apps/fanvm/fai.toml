@@ -1,0 +1,16 @@
+manifest-version = 1
+
+[package]
+name = "fanvm"
+version = "0.1.0"
+publish = false
+fai-version = "^0.1.0"
+description = "A Node.js version manager in Fai using declared capability DI"
+
+[dependencies]
+cli = { git = "https://github.com/Krzysztof-Cieslak/fai.git", subdir = "packages/cli", version = "^0.1.0" }
+errorhandling = { path = "../../packages/errorhandling" }
+http_client = { git = "https://github.com/Krzysztof-Cieslak/fai.git", subdir = "packages/http-client", version = "^0.1.0" }
+json = { git = "https://github.com/Krzysztof-Cieslak/fai.git", subdir = "packages/json", version = "^0.1.0" }
+platform = { path = "../../packages/platform" }
+process = { git = "https://github.com/Krzysztof-Cieslak/fai.git", subdir = "packages/process", version = "^0.1.0" }

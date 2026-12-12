@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check-test-build:
+    name: Format, check, test, and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Fai toolchain
+        shell: bash
+        run: |
+          FAI_VERSION=$(awk -F'"' '/^version *= *"/ { print $2; exit }' fai.toml)
+          if [ -z "$FAI_VERSION" ]; then
+            echo "Could not determine Fai toolchain version from fai.toml"
+            exit 1
+          fi
+          curl -fsSL "https://github.com/Krzysztof-Cieslak/fai/releases/download/v${FAI_VERSION}/install.sh" -o "$RUNNER_TEMP/install.sh"
+          sh "$RUNNER_TEMP/install.sh" --version "${FAI_VERSION}" --home "$HOME/.fai" --no-modify-path
+          echo "$HOME/.fai/bin" >> "$GITHUB_PATH"
+
+      - name: Check formatting
+        shell: bash
+        run: fai fmt --check
+
+      - name: Verify lockfile targets
+        shell: bash
+        run: |
+          for target in \
+            x86_64-unknown-linux-gnu \
+            aarch64-unknown-linux-gnu \
+            aarch64-apple-darwin \
+            x86_64-apple-darwin \
+            x86_64-pc-windows-msvc \
+            aarch64-pc-windows-msvc; do
+            fai resolve --locked --target "$target" --no-daemon
+          done
+
+      - name: Typecheck and test workspace
+        shell: bash
+        run: |
+          fai check --locked --no-daemon
+          fai test --locked --no-daemon
+
+      - name: Build and smoke-test fanvm native binary
+        shell: bash
+        run: |
+          mkdir -p dist
+          fai build -p fanvm --release --locked --no-daemon --out dist/fanvm
+          chmod +x dist/fanvm
+          ./dist/fanvm --version
+          ./dist/fanvm --help

@@ -1,0 +1,81 @@
+module Main
+
+import cli.Args as Args
+import errorhandling.Results as Results
+import http_client.HttpClient as HttpClient
+
+/// Extended runtime bundle adding native process authority to `defaultRuntime`.
+public type AppRuntime = {
+  clock : Clock,
+  concurrency : Concurrency,
+  console : Console,
+  env : Env,
+  fs : FileSystem,
+  net : Net,
+  process : ProcessHost.Process,
+  random : Random,
+  tls : Tls
+}
+
+/// Entry-point runtime builder picked up automatically by the Fai launcher.
+public runtime : AppRuntime
+let runtime = {
+  clock = stdClock,
+  concurrency = stdConcurrency,
+  console = stdConsole,
+  env = stdEnv,
+  fs = stdFs,
+  net = stdNet,
+  process = ProcessHost.native,
+  random = stdRandom,
+  tls = stdTls
+}
+
+let httpConfig baseUrl = { HttpClient.config baseUrl with
+  retry = HttpClient.retryTransient,
+  timeoutMs = Some 300000
+}
+
+let runClientAction host config work client =
+  let env = {
+    config = config,
+    registry = Adapters.httpRegistry host client config,
+    store = Adapters.fsStore host config,
+    ui = Adapters.consoleUi host
+  }
+  Ok (work env)
+
+let runWithHttp host config work =
+  HttpClient.withClient host (httpConfig config.baseUrl) (runClientAction host config work) |> Results.mapError (fun httpErr ->
+    Domain.NetworkError (HttpClient.errorToString httpErr)) |> Results.bind identity
+
+let dispatch host config action =
+  let localEnv = { store = Adapters.fsStore host config, ui = Adapters.consoleUi host }
+  match action with
+  | Commands.Use spec -> Results.ignore (Commands.runUse localEnv spec)
+  | Commands.Uninstall spec -> Results.ignore (Commands.runUninstall localEnv spec)
+  | Commands.ListVersions req ->
+    if not req.remote && not req.update then
+      Results.ignore (Commands.runListLocal localEnv)
+    else
+      runWithHttp host config (fun env -> Results.ignore (Commands.runList env req))
+  | Commands.Install req ->
+    runWithHttp host config (fun env -> Results.ignore (Commands.runInstall env req))
+
+reportResult : Console -> Result Unit Domain.Error -> Unit / { Console }
+let reportResult console result =
+  Results.ignoreError (Results.teeError (fun err ->
+    console.writeError ("error: " ++ Domain.errorToString err ++ "\n")) result)
+
+/// Composition root: parse CLI args, validate config once, wire narrow envs, run.
+public main : AppRuntime -> Unit / { Clock, Concurrency, Console, Env, FileSystem, Net, ProcessHost.Process, Tls }
+let main host =
+  match Cli.parseArgs (host.env.args ()) with
+  | Ok (Args.Help text) -> host.console.writeLine text
+  | Ok (Args.Version text) -> host.console.writeLine text
+  | Err argErr -> host.console.writeError (Args.errorToString argErr ++ "\n")
+  | Ok (Args.Parsed action) ->
+    let runner = Adapters.processRunner host
+    let outcome =
+      Adapters.resolveConfig host runner |> Results.bind (fun config -> dispatch host config action)
+    reportResult host.console outcome

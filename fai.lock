@@ -15,15 +15,47 @@ path = "apps/sandbox"
 path = "apps/sandbox"
 
 [[packages]]
-id = "p-39095de2a067663117eb59c07124eb4e07c934e3e7aea8f96430d8d00efad537"
+id = "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e"
 version = "0.1.0"
-manifest-fingerprint = "blake3:8d4d9845f0c51febce08357161db0f3805c630b3df7ded17ce646eb3846afe4b"
+manifest-fingerprint = "blake3:e456b4dbe2e4dd22e053f47a6dd412447a94743eb5596b127adcb43f40ce5243"
+checksum = "blake3:3292935b4a49c2b75a4d163680cea1f5d4a55cc0260c18470c8414de3f0568a9"
+released = true
 
 [packages.logical]
-path = "packages/platform"
+git = "https://github.com/krzysztof-cieslak/fai.git"
+subdir = "packages/encoding"
 
 [packages.source]
-path = "packages/platform"
+git = "https://github.com/krzysztof-cieslak/fai.git"
+subdir = "packages/encoding"
+rev = "sha1:ca5b9c863b89aaf75aa947240700f12e8cab29ca"
+
+[[packages]]
+id = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+version = "0.1.0"
+manifest-fingerprint = "blake3:1a33a1ee262e5b0cb260d20514befdd5d9f01d9d5646d286bd2b9e13bd4f53e5"
+
+[packages.logical]
+path = "apps/fanvm"
+
+[packages.source]
+path = "apps/fanvm"
+
+[[packages]]
+id = "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29"
+version = "0.1.0"
+manifest-fingerprint = "blake3:5004635d02a2beb767973c9bb72cc128033f3ed694bb6d22aef974af43d9a500"
+checksum = "blake3:7d3acca15e91483bc2841d9bf8f42ad513be3e578ab5a735dc98dd711a459ece"
+released = true
+
+[packages.logical]
+git = "https://github.com/krzysztof-cieslak/fai.git"
+subdir = "packages/sse"
+
+[packages.source]
+git = "https://github.com/krzysztof-cieslak/fai.git"
+subdir = "packages/sse"
+rev = "sha1:ca5b9c863b89aaf75aa947240700f12e8cab29ca"
 
 [[packages]]
 id = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
@@ -47,6 +79,656 @@ path = "packages/core"
 [packages.source]
 path = "packages/core"
 
+[[packages]]
+id = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+version = "0.1.0"
+manifest-fingerprint = "blake3:a1dead0d799857338b6743cb7c3222bf9cef63684799963bcc0bc7fb41c8cf2b"
+checksum = "blake3:a055acda1a2414ce59741683e80527fa89b22a4aab0c6054bf85db323ed272f1"
+released = true
+
+[packages.logical]
+git = "https://github.com/krzysztof-cieslak/fai.git"
+subdir = "packages/tui"
+
+[packages.source]
+git = "https://github.com/krzysztof-cieslak/fai.git"
+subdir = "packages/tui"
+rev = "sha1:ca5b9c863b89aaf75aa947240700f12e8cab29ca"
+
+[[packages]]
+id = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+version = "0.1.0"
+manifest-fingerprint = "blake3:38c5f17543acbdd1e1b556a3ffa5dbae2d6087cc9cea0648599acf926fc74ea6"
+
+[packages.logical]
+path = "packages/platform"
+
+[packages.source]
+path = "packages/platform"
+
+[[packages]]
+id = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+version = "0.1.0"
+manifest-fingerprint = "blake3:721ba7e24ee11e56372e04d680a548a69ad5ba7e43d483d17651ca6731d90417"
+checksum = "blake3:2b05da2e54e238b9752f54708f8bb57a4ab010d834d080e0ec8bf7335f3149cf"
+released = true
+
+[packages.logical]
+git = "https://github.com/krzysztof-cieslak/fai.git"
+subdir = "packages/json"
+
+[packages.source]
+git = "https://github.com/krzysztof-cieslak/fai.git"
+subdir = "packages/json"
+rev = "sha1:ca5b9c863b89aaf75aa947240700f12e8cab29ca"
+
+[[packages]]
+id = "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10"
+version = "0.1.0"
+manifest-fingerprint = "blake3:321f46143d6be3c65bfd8e25dedc9b6b81357d1176dc200d91665f59bea146f9"
+
+[packages.logical]
+git = "https://github.com/angelmunoz/fai-projects.git"
+subdir = "packages/errorhandling"
+
+[packages.source]
+path = "packages/errorhandling"
+
+[[packages]]
+id = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+version = "0.1.0"
+manifest-fingerprint = "blake3:85434699f3470612242f7744f72c60008e655a0c8ef4e9621ce5e5e3606eb260"
+checksum = "blake3:1a9246fa7341fb1624c3052d6edefd136c2d80c1c5f81424f6bfe9c330700136"
+released = true
+
+[packages.logical]
+git = "https://github.com/krzysztof-cieslak/fai.git"
+subdir = "packages/process"
+
+[packages.source]
+git = "https://github.com/krzysztof-cieslak/fai.git"
+subdir = "packages/process"
+rev = "sha1:ca5b9c863b89aaf75aa947240700f12e8cab29ca"
+
+[[packages]]
+id = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
+version = "0.1.0"
+manifest-fingerprint = "blake3:45f8e344ff3e69406b244fd561936f7b16c26e44af747c304b5af56ee0c7a507"
+checksum = "blake3:abc84284e712f60e09e661807acb09bfe042ebe80058b6f368564a31f14b88a1"
+released = true
+
+[packages.logical]
+git = "https://github.com/krzysztof-cieslak/fai.git"
+subdir = "packages/cli"
+
+[packages.source]
+git = "https://github.com/krzysztof-cieslak/fai.git"
+subdir = "packages/cli"
+rev = "sha1:ca5b9c863b89aaf75aa947240700f12e8cab29ca"
+
+[[packages]]
+id = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+version = "0.1.0"
+manifest-fingerprint = "blake3:affa85550c0029f293426ab629fdabf07c47a9b2439d449dc3a5e400c7395618"
+checksum = "blake3:4cf14e030efb4677d90ab25ccdad2e063123f91414cec95fc65f0d9f70ff6f80"
+released = true
+
+[packages.logical]
+git = "https://github.com/krzysztof-cieslak/fai.git"
+subdir = "packages/http-client"
+
+[packages.source]
+git = "https://github.com/krzysztof-cieslak/fai.git"
+subdir = "packages/http-client"
+rev = "sha1:ca5b9c863b89aaf75aa947240700f12e8cab29ca"
+
+[[graphs]]
+id = "g-3254899c26635aff4424dc3b018243c027d5e3039b7e7b4c089e5aedfe03fd87"
+root = "apps/fanvm"
+target = "aarch64-apple-darwin"
+root-package = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+input-fingerprint = "blake3:10548f0bff1190ff8c6fbd021ff45c84dccd0f2fe0f1c9c3b4e1cba61509ae0c"
+packages = [
+    "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
+    "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5",
+    "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29",
+    "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
+    "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
+    "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d",
+    "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c",
+    "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10",
+    "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb",
+    "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603",
+    "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "cli"
+kind = "normal"
+to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "errorhandling"
+kind = "normal"
+to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "http_client"
+kind = "normal"
+to = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "platform"
+kind = "normal"
+to = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "process"
+kind = "normal"
+to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+
+[[graphs.edges]]
+from = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+alias = "encoding"
+kind = "normal"
+to = "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e"
+
+[[graphs.edges]]
+from = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+alias = "errorhandling"
+kind = "normal"
+to = "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10"
+
+[[graphs.edges]]
+from = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+alias = "tui"
+kind = "normal"
+to = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+
+[[graphs.edges]]
+from = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+alias = "sse"
+kind = "normal"
+to = "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29"
+
+[[graphs]]
+id = "g-16058f370e40c7976eb3516391fbebce610bcdf302305ad848fd49a5d63c90b9"
+root = "apps/fanvm"
+target = "aarch64-pc-windows-msvc"
+root-package = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+input-fingerprint = "blake3:a0aba781213322675348424d01d0e0783f745f45264360dadde3a4059c77c82b"
+packages = [
+    "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
+    "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5",
+    "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29",
+    "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
+    "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
+    "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d",
+    "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c",
+    "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10",
+    "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb",
+    "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603",
+    "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "cli"
+kind = "normal"
+to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "errorhandling"
+kind = "normal"
+to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "http_client"
+kind = "normal"
+to = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "platform"
+kind = "normal"
+to = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "process"
+kind = "normal"
+to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+
+[[graphs.edges]]
+from = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+alias = "encoding"
+kind = "normal"
+to = "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e"
+
+[[graphs.edges]]
+from = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+alias = "errorhandling"
+kind = "normal"
+to = "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10"
+
+[[graphs.edges]]
+from = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+alias = "tui"
+kind = "normal"
+to = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+
+[[graphs.edges]]
+from = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+alias = "sse"
+kind = "normal"
+to = "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29"
+
+[[graphs]]
+id = "g-9a26f1b392f2c0e612e330450acd24b9461f5bfc721c7641963ad5e0003356f7"
+root = "apps/fanvm"
+target = "aarch64-unknown-linux-gnu"
+root-package = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+input-fingerprint = "blake3:97aa9b0f77b353bfd79db4c2a3899d6d3230eba268a236bbf28f3cc3a37d2571"
+packages = [
+    "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
+    "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5",
+    "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29",
+    "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
+    "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
+    "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d",
+    "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c",
+    "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10",
+    "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb",
+    "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603",
+    "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "cli"
+kind = "normal"
+to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "errorhandling"
+kind = "normal"
+to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "http_client"
+kind = "normal"
+to = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "platform"
+kind = "normal"
+to = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "process"
+kind = "normal"
+to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+
+[[graphs.edges]]
+from = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+alias = "encoding"
+kind = "normal"
+to = "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e"
+
+[[graphs.edges]]
+from = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+alias = "errorhandling"
+kind = "normal"
+to = "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10"
+
+[[graphs.edges]]
+from = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+alias = "tui"
+kind = "normal"
+to = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+
+[[graphs.edges]]
+from = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+alias = "sse"
+kind = "normal"
+to = "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29"
+
+[[graphs]]
+id = "g-016eec0e391aedf6429686ab5ff2ba16e22c9aa73eed19f30f6538837e39091c"
+root = "apps/fanvm"
+target = "x86_64-apple-darwin"
+root-package = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+input-fingerprint = "blake3:0abffc887c65e670e2886571d8d7dcd66046e81ca467225ea92c1043fa7132de"
+packages = [
+    "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
+    "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5",
+    "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29",
+    "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
+    "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
+    "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d",
+    "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c",
+    "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10",
+    "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb",
+    "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603",
+    "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "cli"
+kind = "normal"
+to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "errorhandling"
+kind = "normal"
+to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "http_client"
+kind = "normal"
+to = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "platform"
+kind = "normal"
+to = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "process"
+kind = "normal"
+to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+
+[[graphs.edges]]
+from = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+alias = "encoding"
+kind = "normal"
+to = "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e"
+
+[[graphs.edges]]
+from = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+alias = "errorhandling"
+kind = "normal"
+to = "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10"
+
+[[graphs.edges]]
+from = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+alias = "tui"
+kind = "normal"
+to = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+
+[[graphs.edges]]
+from = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+alias = "sse"
+kind = "normal"
+to = "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29"
+
+[[graphs]]
+id = "g-38db877e83fb7bc0cea9c783746a54adb96b4a90514802ec305bd5c3e5c5b642"
+root = "apps/fanvm"
+target = "x86_64-pc-windows-msvc"
+root-package = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+input-fingerprint = "blake3:2601142e27041ab84a665f14e5b56b81f398b98c4756e79633c248da2b4ee297"
+packages = [
+    "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
+    "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5",
+    "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29",
+    "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
+    "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
+    "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d",
+    "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c",
+    "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10",
+    "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb",
+    "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603",
+    "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "cli"
+kind = "normal"
+to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "errorhandling"
+kind = "normal"
+to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "http_client"
+kind = "normal"
+to = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "platform"
+kind = "normal"
+to = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "process"
+kind = "normal"
+to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+
+[[graphs.edges]]
+from = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+alias = "encoding"
+kind = "normal"
+to = "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e"
+
+[[graphs.edges]]
+from = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+alias = "errorhandling"
+kind = "normal"
+to = "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10"
+
+[[graphs.edges]]
+from = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+alias = "tui"
+kind = "normal"
+to = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+
+[[graphs.edges]]
+from = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+alias = "sse"
+kind = "normal"
+to = "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29"
+
+[[graphs]]
+id = "g-ec95d786d6bb1d5cd87d72f142d9406051da206590fdd10aa07e883e7e891007"
+root = "apps/fanvm"
+target = "x86_64-unknown-linux-gnu"
+root-package = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+input-fingerprint = "blake3:1e22a76962d81c60bd78e65a051daec294800b6b9ea77527126b434fb8169eb7"
+packages = [
+    "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
+    "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5",
+    "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29",
+    "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
+    "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
+    "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d",
+    "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c",
+    "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10",
+    "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb",
+    "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603",
+    "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "cli"
+kind = "normal"
+to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "errorhandling"
+kind = "normal"
+to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "http_client"
+kind = "normal"
+to = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "platform"
+kind = "normal"
+to = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+
+[[graphs.edges]]
+from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+alias = "process"
+kind = "normal"
+to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+
+[[graphs.edges]]
+from = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+alias = "encoding"
+kind = "normal"
+to = "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e"
+
+[[graphs.edges]]
+from = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+alias = "errorhandling"
+kind = "normal"
+to = "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10"
+
+[[graphs.edges]]
+from = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
+alias = "tui"
+kind = "normal"
+to = "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be"
+
+[[graphs.edges]]
+from = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+alias = "json"
+kind = "normal"
+to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
+
+[[graphs.edges]]
+from = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
+alias = "sse"
+kind = "normal"
+to = "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29"
+
+[[graphs]]
+id = "g-69c3c5c60d1894ea43d7e2eb8133d370f4172e94a6370e9771ffd48bacebb774"
+root = "apps/sandbox"
+target = "aarch64-apple-darwin"
+root-package = "p-16daf81af7a366b2257fa6282375cc9163aa2cad0733469d8baaa5eaff2990e4"
+input-fingerprint = "blake3:af16dd54f22dac6a0b63515d9afebb4f096a0568d777f5fd71ea3e67b2aef3c6"
+packages = [
+    "p-16daf81af7a366b2257fa6282375cc9163aa2cad0733469d8baaa5eaff2990e4",
+    "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-16daf81af7a366b2257fa6282375cc9163aa2cad0733469d8baaa5eaff2990e4"
+alias = "core"
+kind = "normal"
+to = "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"
+
 [[graphs]]
 id = "g-8304c3ce54d9cb0e1d730de170c68f4f7276c7a4d4167eca8a916a05ba2fe565"
 root = "apps/sandbox"
@@ -67,6 +749,93 @@ kind = "normal"
 to = "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"
 
 [[graphs]]
+id = "g-25422b9bd171b1b8d1eccec5b5d3f4ad3e070cddbf713a506454b7b40cd92a85"
+root = "apps/sandbox"
+target = "aarch64-unknown-linux-gnu"
+root-package = "p-16daf81af7a366b2257fa6282375cc9163aa2cad0733469d8baaa5eaff2990e4"
+input-fingerprint = "blake3:1c5df529e1341c8b133958f9cecfc266c7424a214b417051facb906aa4a59402"
+packages = [
+    "p-16daf81af7a366b2257fa6282375cc9163aa2cad0733469d8baaa5eaff2990e4",
+    "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-16daf81af7a366b2257fa6282375cc9163aa2cad0733469d8baaa5eaff2990e4"
+alias = "core"
+kind = "normal"
+to = "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"
+
+[[graphs]]
+id = "g-01b7253fd173485c2b5dec287c3ae2e99914ad030ac9212fbe4ffb5735252b17"
+root = "apps/sandbox"
+target = "x86_64-apple-darwin"
+root-package = "p-16daf81af7a366b2257fa6282375cc9163aa2cad0733469d8baaa5eaff2990e4"
+input-fingerprint = "blake3:f0b5e4d043fa6b06e5885de869f837fe9148dd7a6af38bf561df32a64a081c0d"
+packages = [
+    "p-16daf81af7a366b2257fa6282375cc9163aa2cad0733469d8baaa5eaff2990e4",
+    "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-16daf81af7a366b2257fa6282375cc9163aa2cad0733469d8baaa5eaff2990e4"
+alias = "core"
+kind = "normal"
+to = "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"
+
+[[graphs]]
+id = "g-ffc889057aa995c7188225e3667ced8feb62adabd9dd2ee5dffa721a49a1ad6c"
+root = "apps/sandbox"
+target = "x86_64-pc-windows-msvc"
+root-package = "p-16daf81af7a366b2257fa6282375cc9163aa2cad0733469d8baaa5eaff2990e4"
+input-fingerprint = "blake3:bc6fce4b8ec72d20b026fc1cc05fd8a9a17fc6a91903e76b9fb4d41f14e13c9d"
+packages = [
+    "p-16daf81af7a366b2257fa6282375cc9163aa2cad0733469d8baaa5eaff2990e4",
+    "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-16daf81af7a366b2257fa6282375cc9163aa2cad0733469d8baaa5eaff2990e4"
+alias = "core"
+kind = "normal"
+to = "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"
+
+[[graphs]]
+id = "g-5e0d29e07d9f2f8e43ea30df06ca0ab9707b099bf37096e75c145de6961b6b68"
+root = "apps/sandbox"
+target = "x86_64-unknown-linux-gnu"
+root-package = "p-16daf81af7a366b2257fa6282375cc9163aa2cad0733469d8baaa5eaff2990e4"
+input-fingerprint = "blake3:92e31f46d593392a90baf17bf358f37dcf49c2101a247005b406a781c7b4ca70"
+packages = [
+    "p-16daf81af7a366b2257fa6282375cc9163aa2cad0733469d8baaa5eaff2990e4",
+    "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-16daf81af7a366b2257fa6282375cc9163aa2cad0733469d8baaa5eaff2990e4"
+alias = "core"
+kind = "normal"
+to = "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"
+
+[[graphs]]
+id = "g-e5437d41d5aa825ce0d1cdfdc6a93d04e0601827622c4f422247178ad424e400"
+root = "packages/core"
+target = "aarch64-apple-darwin"
+root-package = "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"
+input-fingerprint = "blake3:dca7701f5670e10247da657acf20cef5c99a0a50896fb1669c700aeef3295398"
+packages = ["p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"]
+edges = []
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs]]
 id = "g-0df7c8b84f5432c1f45bb8a2750f7488fa8b01b92cca975ffe96c88776c35f16"
 root = "packages/core"
 target = "aarch64-pc-windows-msvc"
@@ -78,31 +847,225 @@ branches = []
 resolved-with = "0.1.0"
 
 [[graphs]]
-id = "g-c8a3483c1392b66b6f9e3560e91aed8eafcef75e52122d8d6a3f4f2fda290d37"
+id = "g-c3ed9861beb10ce8ed4bc75009967f94dbf40d8d2e7a38d56fcd35a9d67f6b80"
+root = "packages/core"
+target = "aarch64-unknown-linux-gnu"
+root-package = "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"
+input-fingerprint = "blake3:b25512e7163e36c8155b7079288a69d4728b3a20d3d54452b9e2ae2000780f20"
+packages = ["p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"]
+edges = []
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs]]
+id = "g-5615b95b80927d1e8b22f04549e51a2fa4b101d331fc5e369c0e2a2e347acea2"
+root = "packages/core"
+target = "x86_64-apple-darwin"
+root-package = "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"
+input-fingerprint = "blake3:819c0eeafa46125c80c613900dc9b32657694497672cb6e1b76e52d7ce34a238"
+packages = ["p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"]
+edges = []
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs]]
+id = "g-8e6d74fcc3f69c9c9045fffdd9b5af970cab8e17d4298e09ff59e6d2cba4ae24"
+root = "packages/core"
+target = "x86_64-pc-windows-msvc"
+root-package = "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"
+input-fingerprint = "blake3:886139f28d5a440da6cc36a9be3ef61e7fc6278ba16b80a7bc59140e4c552c25"
+packages = ["p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"]
+edges = []
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs]]
+id = "g-d7101e035130134439eb916330da085d66dd5e3788022230375c88de18fb7488"
+root = "packages/core"
+target = "x86_64-unknown-linux-gnu"
+root-package = "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"
+input-fingerprint = "blake3:db0efbc6c72a913c27122bbc45ed81f887eb3ac6b60ff6859e953c7312154851"
+packages = ["p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"]
+edges = []
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs]]
+id = "g-acd7174e2df838abfd1f80169bd3c4b857563f07d0740078347ea8b9940619b9"
 root = "packages/errorhandling"
-target = "aarch64-pc-windows-msvc"
+target = "aarch64-apple-darwin"
 root-package = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
-input-fingerprint = "blake3:6fd00b8f2487a706004a662777b8c0d0dd41036ab3fada1faa6a73a83d8a7b2f"
+input-fingerprint = "blake3:9a54f2b1db783ec21bbcbfac42e2dfe52c3a3a9d3e61e13e6c966e28c2cf4a20"
 packages = ["p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"]
 edges = []
 branches = []
 resolved-with = "0.1.0"
 
 [[graphs]]
-id = "g-09631620a5717d13ba5f5af1737b572b6406d23242b8c81a5779023e2aec4587"
-root = "packages/platform"
+id = "g-c8a3483c1392b66b6f9e3560e91aed8eafcef75e52122d8d6a3f4f2fda290d37"
+root = "packages/errorhandling"
 target = "aarch64-pc-windows-msvc"
-root-package = "p-39095de2a067663117eb59c07124eb4e07c934e3e7aea8f96430d8d00efad537"
-input-fingerprint = "blake3:ae9e2962453cc84aa04a145751d0b062194a80427beb9f4c18dee2e20898fa8a"
+root-package = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+input-fingerprint = "blake3:693b95add98919e6146bce2234b2b18ff8172d5f15a27fb3a42493a0181eec1d"
+packages = ["p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"]
+edges = []
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs]]
+id = "g-69d39c81ab8ef5cd64e88aeca9d5214ea60b6b2407e8dbe1f86c489cea2ff81c"
+root = "packages/errorhandling"
+target = "aarch64-unknown-linux-gnu"
+root-package = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+input-fingerprint = "blake3:6e4b80f826bba1cd3395e61eedb367a49615384ca192d32db7011d5158833ca8"
+packages = ["p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"]
+edges = []
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs]]
+id = "g-3c76c4adfc01cba264e58d8fbc0c005c04c552ae3d7c35d3a4f9c0f81fe34eba"
+root = "packages/errorhandling"
+target = "x86_64-apple-darwin"
+root-package = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+input-fingerprint = "blake3:2d4bcb6867ef72bd47644fa18940313ebce8fac6e49142d5035f69f7d30be629"
+packages = ["p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"]
+edges = []
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs]]
+id = "g-ff466dc73580bebb3f9556237bf461ce539240430b7fda58fa18ed41b4d941c7"
+root = "packages/errorhandling"
+target = "x86_64-pc-windows-msvc"
+root-package = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+input-fingerprint = "blake3:6a0162f0f1791be1406c6c2f417052c63a188708d66f37879b41a70ca7b6f0df"
+packages = ["p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"]
+edges = []
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs]]
+id = "g-fd4ad19ef08b5ada0955c3ebd7694dcb24856697664f557c7fe0a72a9779805a"
+root = "packages/errorhandling"
+target = "x86_64-unknown-linux-gnu"
+root-package = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+input-fingerprint = "blake3:00b77abe140006c9a03849bd12a429972269b70b45d57f282d6d50037e4c4a06"
+packages = ["p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"]
+edges = []
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs]]
+id = "g-bebdce9a4a101e02104570fd9cff712a5931b5c6f78857618f45d5fda510d5be"
+root = "packages/platform"
+target = "aarch64-apple-darwin"
+root-package = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+input-fingerprint = "blake3:2096e7202196c7f9df8824bf81241ddfbd522304a9d22842dc3fc46f43188d68"
 packages = [
-    "p-39095de2a067663117eb59c07124eb4e07c934e3e7aea8f96430d8d00efad537",
-    "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
+    "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d",
+    "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10",
 ]
 branches = []
 resolved-with = "0.1.0"
 
 [[graphs.edges]]
-from = "p-39095de2a067663117eb59c07124eb4e07c934e3e7aea8f96430d8d00efad537"
+from = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
 alias = "errorhandling"
 kind = "normal"
-to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+to = "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10"
+
+[[graphs]]
+id = "g-09631620a5717d13ba5f5af1737b572b6406d23242b8c81a5779023e2aec4587"
+root = "packages/platform"
+target = "aarch64-pc-windows-msvc"
+root-package = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+input-fingerprint = "blake3:4ae8b1c0b4d87b07d4f95687fe83ef498a986e1c72720150b7fe0e3142259966"
+packages = [
+    "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d",
+    "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+alias = "errorhandling"
+kind = "normal"
+to = "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10"
+
+[[graphs]]
+id = "g-d769d765b4263c266437977494a99e0db20d00191ef5894fc3796542ca2f019a"
+root = "packages/platform"
+target = "aarch64-unknown-linux-gnu"
+root-package = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+input-fingerprint = "blake3:5b352906d230b99938c5b56acb23a75762ea14666eecac696a123d518cbf8404"
+packages = [
+    "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d",
+    "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+alias = "errorhandling"
+kind = "normal"
+to = "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10"
+
+[[graphs]]
+id = "g-19afa67fcbb504f5aec796101e4258cf6f27e0f38ad1834fdb390b98b39ac051"
+root = "packages/platform"
+target = "x86_64-apple-darwin"
+root-package = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+input-fingerprint = "blake3:963dea3b4d2c78a6d90f4dded1be411f0fabae9b6fb3c038d92120fbd356642e"
+packages = [
+    "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d",
+    "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+alias = "errorhandling"
+kind = "normal"
+to = "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10"
+
+[[graphs]]
+id = "g-ee339d265e6f84944b463573acc36f8add91b59dbe3cf0b33760f093f2c0c60a"
+root = "packages/platform"
+target = "x86_64-pc-windows-msvc"
+root-package = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+input-fingerprint = "blake3:4cc854375841348e4e62e0b8d161b1f55673704ba71bc70c45ac773aa9e34cbe"
+packages = [
+    "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d",
+    "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+alias = "errorhandling"
+kind = "normal"
+to = "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10"
+
+[[graphs]]
+id = "g-3dfe73ff8a36b91686f11d02a003aec15d0d5425aecdb35e7f80f6c2f3f6cd76"
+root = "packages/platform"
+target = "x86_64-unknown-linux-gnu"
+root-package = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+input-fingerprint = "blake3:a994deb76e17cbdf1cd4b22e120a0dd2ef0b1db6ee6f461e9423f3e4da18bef1"
+packages = [
+    "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d",
+    "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10",
+]
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs.edges]]
+from = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
+alias = "errorhandling"
+kind = "normal"
+to = "p-caf32aef37c4c908f3358af488d17bbb12da7ae11fba2e48722b5fd35d8f3d10"

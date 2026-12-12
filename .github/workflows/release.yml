@@ -1,0 +1,78 @@
+name: Release (Orchestrator)
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_packages:
+        description: "Run Publish Packages workflow (errorhandling / platform)"
+        required: false
+        type: boolean
+        default: false
+      package_intents:
+        description: "Space-separated fai publish intents when publish_packages is checked"
+        required: false
+        type: string
+        default: "errorhandling=0.1.0 platform=0.1.0"
+      packages_plan_only:
+        description: "Dry-run package publish (--plan); uncheck to tag and push"
+        required: false
+        type: boolean
+        default: true
+      release_fanvm:
+        description: "Run Release fanvm workflow (6-target native binaries)"
+        required: false
+        type: boolean
+        default: false
+      fanvm_version:
+        description: "fanvm version override (leave empty to read apps/fanvm/fai.toml)"
+        required: false
+        type: string
+        default: ""
+      fanvm_create_release:
+        description: "Publish a GitHub Release for fanvm (uncheck for artifacts only)"
+        required: false
+        type: boolean
+        default: true
+      fanvm_prerelease:
+        description: "Mark the fanvm GitHub Release as a prerelease"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  validate-selection:
+    name: Validate release selection
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ensure at least one target workflow is selected
+        shell: bash
+        env:
+          PUBLISH_PACKAGES: ${{ inputs.publish_packages }}
+          RELEASE_FANVM: ${{ inputs.release_fanvm }}
+        run: |
+          if [ "$PUBLISH_PACKAGES" != "true" ] && [ "$RELEASE_FANVM" != "true" ]; then
+            echo "Select at least one of publish_packages or release_fanvm."
+            exit 1
+          fi
+
+  publish-packages:
+    name: Publish packages
+    needs: validate-selection
+    if: ${{ inputs.publish_packages }}
+    uses: ./.github/workflows/publish-packages.yml
+    with:
+      intents: ${{ inputs.package_intents }}
+      plan_only: ${{ inputs.packages_plan_only }}
+
+  release-fanvm:
+    name: Release fanvm
+    needs: [validate-selection, publish-packages]
+    if: ${{ always() && !cancelled() && needs.validate-selection.result == 'success' && inputs.release_fanvm && needs.publish-packages.result != 'failure' }}
+    uses: ./.github/workflows/release-fanvm.yml
+    with:
+      version: ${{ inputs.fanvm_version }}
+      create_release: ${{ inputs.fanvm_create_release }}
+      prerelease: ${{ inputs.fanvm_prerelease }}

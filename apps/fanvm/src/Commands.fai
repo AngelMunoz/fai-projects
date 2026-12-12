@@ -1,0 +1,138 @@
+module Commands
+
+import errorhandling.Options as Options
+import errorhandling.Require as Require
+import errorhandling.Results as Results
+
+/// Arguments for `fanvm install`.
+public type InstallRequest = { setDefault : Bool, spec : Domain.VersionSpec }
+
+/// Arguments for `fanvm list`.
+public type ListRequest = { limit : Int, remote : Bool, update : Bool }
+
+/// Parsed top-level CLI action.
+public type Action =
+  | Install InstallRequest
+  | Uninstall Domain.VersionSpec
+  | Use Domain.VersionSpec
+  | ListVersions ListRequest
+
+let fetchAndCacheIndex env =
+  env.store.ensureLayout () |> Results.bind (fun _ ->
+    env.registry.fetchIndex ()) |> Results.bind (fun raw ->
+    Domain.decodeReleases raw |> Results.bind (fun releases ->
+      env.store.writeCachedIndex raw |> Results.map (fun _ -> releases)))
+
+let decodeOrFetch env cached =
+  cached |> Require.some (Domain.IndexUnavailable "missing cached index") |> Results.bind Domain.decodeReleases |> Results.map (fun releases ->
+    (releases, true)) |> Results.orElseWith (fun _ ->
+    fetchAndCacheIndex env |> Results.map (fun releases -> (releases, false)))
+
+let loadOrFetchIndex env = env.store.readCachedIndex () |> Results.bind (decodeOrFetch env)
+
+let refreshAndResolve env spec =
+  let _ = env.ui.info "Refreshing Node.js release index..."
+  fetchAndCacheIndex env |> Results.bind (Domain.resolveRelease spec)
+
+let refreshIfCached env spec pair =
+  let (releases, fromCache) = pair
+  Domain.resolveRelease spec releases |> Results.orElseWith (fun err ->
+    if fromCache then refreshAndResolve env spec else Err err)
+
+let resolveWithRefresh env spec = loadOrFetchIndex env |> Results.bind (refreshIfCached env spec)
+
+let loadCachedReleasesOpt env =
+  env.store.readCachedIndex () |> Options.ofResult |> Options.bind identity |> Options.bind (fun raw ->
+    Domain.decodeReleases raw |> Options.ofResult)
+
+let archiveDestination config stem =
+  Path.fromString (stem ++ Domain.archiveExtension config.os) |> Results.map (Path.join config.homeDir) |> Results.mapError (fun err ->
+    Domain.StorageError (Path.errorToString err))
+
+let formatLinkPath link = Path.toString link |> Results.valueOr (fun _ -> Path.display link)
+
+let maybeActivate env setDefault version =
+  if setDefault then
+    env.store.activate version |> Results.tee (fun link ->
+      env.ui.success ("Active Node.js set to " ++ version ++ " (" ++ formatLinkPath link ++ ")")) |> Results.map (fun _ ->
+      version)
+  else
+    Ok version
+
+let extractInstalled env archivePath stem version setDefault =
+  let _ = env.ui.info ("Extracting Node.js " ++ version ++ "...")
+  env.store.extractAndInstall archivePath stem version |> Results.tee (fun _ ->
+    env.ui.success ("Installed Node.js " ++ version)) |> Results.bind (fun _ ->
+    maybeActivate env setDefault version)
+
+let downloadAndExtract env version setDefault plan =
+  let (stem, url, archivePath) = plan
+  let _ = env.ui.info ("Downloading " ++ url)
+  env.registry.downloadArchive url archivePath |> Results.bind (fun _ ->
+    extractInstalled env archivePath stem version setDefault)
+
+let buildDownloadPlan config version =
+  Domain.archiveStem config.os config.arch version |> Results.bind (fun stem ->
+    Results.map2 (fun url dest ->
+      (stem, url, dest)) (Domain.archiveUrl config.baseUrl config.os config.arch version) (archiveDestination config stem))
+
+installRelease : { config : Capabilities.Config, registry : Capabilities.Registry 'e, store : Capabilities.Store 'e, ui : Capabilities.Ui 'e | _ } -> InstallRequest -> Domain.NodeRelease -> Bool -> Result String Domain.Error / 'e
+let installRelease env request release alreadyInstalled =
+  if alreadyInstalled then
+    let _ = env.ui.info ("Node.js " ++ release.version ++ " is already installed.")
+    maybeActivate env request.setDefault release.version
+  else
+    buildDownloadPlan env.config release.version |> Results.bind (downloadAndExtract env release.version request.setDefault)
+
+/// Install a Node.js version and optionally set it as active.
+/// Requires `config`, `registry`, `store`, and `ui` capabilities.
+public runInstall : { config : Capabilities.Config, registry : Capabilities.Registry 'e, store : Capabilities.Store 'e, ui : Capabilities.Ui 'e | _ } -> InstallRequest -> Result String Domain.Error / 'e
+let runInstall env request =
+  env.store.ensureLayout () |> Results.bind (fun _ ->
+    resolveWithRefresh env request.spec) |> Results.bind (fun release ->
+    env.store.isInstalled release.version |> Results.bind (installRelease env request release))
+
+let resolveInstalledWithCache env spec installed =
+  Domain.resolveInstalledVersion spec installed (loadCachedReleasesOpt env)
+
+/// Switch the active Node.js version to one already installed on disk.
+/// Declares only `store` and `ui` — statically guaranteed never to access the network.
+public runUse : { store : Capabilities.Store 'e, ui : Capabilities.Ui 'e | _ } -> Domain.VersionSpec -> Result String Domain.Error / 'e
+let runUse env spec =
+  env.store.listInstalled () |> Results.bind (resolveInstalledWithCache env spec) |> Results.bind (fun version ->
+    maybeActivate env true version)
+
+/// Remove an installed Node.js version from disk.
+/// Declares only `store` and `ui` — statically guaranteed never to access the network.
+public runUninstall : { store : Capabilities.Store 'e, ui : Capabilities.Ui 'e | _ } -> Domain.VersionSpec -> Result String Domain.Error / 'e
+let runUninstall env spec =
+  env.store.listInstalled () |> Results.bind (resolveInstalledWithCache env spec) |> Results.bind (fun version ->
+    env.store.removeVersion version |> Results.tee (fun _ ->
+      env.ui.success ("Uninstalled Node.js " ++ version)) |> Results.map (fun _ -> version))
+
+/// List locally installed Node.js versions.
+/// Declares only `store` and `ui` — statically guaranteed never to access the network.
+public runListLocal : { store : Capabilities.Store 'e, ui : Capabilities.Ui 'e | _ } -> Result (List Domain.VersionRow) Domain.Error / 'e
+let runListLocal env =
+  Results.map2 (fun installed active ->
+    Domain.buildVersionRows 0 installed active None) (env.store.listInstalled ()) (env.store.activeVersion ()) |> Results.tee env.ui.renderTable
+
+let firstOfPair pair =
+  match pair with
+  | (first, _) -> first
+
+/// List local or remote Node.js versions.
+/// Only touches `registry` when `request.remote` or `request.update` is set.
+public runList : { registry : Capabilities.Registry 'e, store : Capabilities.Store 'e, ui : Capabilities.Ui 'e | _ } -> ListRequest -> Result (List Domain.VersionRow) Domain.Error / 'e
+let runList env request =
+  if not request.remote && not request.update then
+    runListLocal env
+  else
+    let remoteResult =
+      if request.update then
+        let _ = env.ui.info "Fetching Node.js release index..."
+        fetchAndCacheIndex env
+      else
+        loadOrFetchIndex env |> Results.map firstOfPair
+    Results.map3 (fun releases installed active ->
+      Domain.buildVersionRows request.limit installed active (Some releases)) remoteResult (env.store.listInstalled ()) (env.store.activeVersion ()) |> Results.tee env.ui.renderTable

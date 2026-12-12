@@ -1,0 +1,284 @@
+module FanvmTests
+
+import cli.Args as Args
+import errorhandling.Results as Results
+import platform.Platform as Platform
+
+let sampleIndexJson =
+  "[{\"version\":\"v27.0.0-alpha.0.3.0\",\"date\":\"2026-01-10\",\"files\":[],\"lts\":false,\"security\":false},{\"version\":\"v23.8.0\",\"date\":\"2025-02-13\",\"files\":[\"win-x64-zip\"],\"npm\":\"10.9.2\",\"lts\":false,\"security\":false},{\"version\":\"v22.14.0\",\"date\":\"2025-02-11\",\"files\":[\"win-x64-zip\",\"linux-x64\"],\"npm\":\"10.9.2\",\"lts\":\"Jod\",\"security\":true},{\"version\":\"v20.18.3\",\"date\":\"2025-02-11\",\"files\":[\"win-x64-zip\"],\"npm\":\"10.8.2\",\"lts\":\"Iron\",\"security\":false}]"
+
+let fakePath text =
+  match Path.fromString text with
+  | Ok path -> path
+  | Err _ -> Path.empty
+
+fakeConfig : Capabilities.Config
+let fakeConfig = {
+  arch = Platform.X64,
+  baseUrl = "https://nodejs.org/dist",
+  currentLink = fakePath "/tmp/fanvm/current",
+  homeDir = fakePath "/tmp/fanvm",
+  indexPath = fakePath "/tmp/fanvm/index.json",
+  os = Platform.Linux,
+  versionsDir = fakePath "/tmp/fanvm/versions"
+}
+
+silentUi : Capabilities.Ui { }
+let silentUi = {
+  info = fun _ -> (),
+  renderTable = fun _ -> (),
+  success = fun _ -> (),
+  warn = fun _ -> ()
+}
+
+fakeStore : List String -> Option String -> Option String -> Capabilities.Store { }
+let fakeStore installed active cachedIndex = {
+  activate = fun version ->
+    if List.member version installed then
+      Ok (fakePath "/tmp/fanvm/current")
+    else
+      Err (Domain.VersionNotInstalled version),
+  activeVersion = fun _ -> Ok active,
+  ensureLayout = fun _ -> Ok (),
+  extractAndInstall = fun _ _ version -> Ok (fakePath ("/tmp/fanvm/versions/" ++ version)),
+  isInstalled = fun version -> Ok (List.member version installed),
+  listInstalled = fun _ -> Ok installed,
+  readCachedIndex = fun _ -> Ok cachedIndex,
+  removeVersion = fun version ->
+    if List.member version installed then Ok () else Err (Domain.VersionNotInstalled version),
+  writeCachedIndex = fun _ -> Ok ()
+}
+
+fakeRegistry : Result String Domain.Error -> Result Unit Domain.Error -> Capabilities.Registry { }
+let fakeRegistry indexResult downloadResult = {
+  downloadArchive = fun _ _ -> downloadResult,
+  fetchIndex = fun _ -> indexResult
+}
+
+let showStringResult result =
+  match result with
+  | Ok value -> "Ok " ++ value
+  | Err err -> "Err " ++ Domain.errorToString err
+
+let domainDecodingAndResolution _ =
+  match Domain.decodeReleases sampleIndexJson with
+  | Err err -> Expect.fail (Domain.errorToString err)
+  | Ok releases -> Expect.all [
+    Expect.equal Int.toString 4 (List.length releases),
+    Expect.equal showStringResult (Ok "v22.14.0") (Result.map (fun r ->
+      r.version) (Domain.resolveRelease Domain.Lts releases)),
+    Expect.equal showStringResult (Ok "v23.8.0") (Result.map (fun r ->
+      r.version) (Domain.resolveRelease Domain.Current releases)),
+    Expect.equal showStringResult (Ok "v20.18.3") (Result.map (fun r ->
+      r.version) (Domain.resolveRelease (Domain.Major 20) releases)),
+    Expect.equal showStringResult (Err (Domain.VersionNotFound (Domain.Major 18))) (Result.map (fun r ->
+      r.version) (Domain.resolveRelease (Domain.Major 18) releases))
+  ]
+
+let tableFormatting _ =
+  let rows = Domain.buildVersionRows 0 ["v20.18.3", "v22.14.0"] (Some "v22.14.0") None
+  let table = Domain.formatVersionTable rows
+  Expect.all [
+    Expect.equal Int.toString 2 (List.length rows),
+    Expect.isTrue "marks active version with *" (String.contains table "* v22.14.0"),
+    Expect.isTrue "shows installed status" (String.contains table "installed"),
+    Expect.isTrue "shows active status" (String.contains table "active")
+  ]
+
+let linkTargetVersionExtraction _ = Expect.all [
+  Expect.isTrue "Windows link target yields unquoted version" (Adapters.versionFromLinkTarget Platform.Windows (fakePath "C:/fanvm/versions/v22.14.0") = Some "v22.14.0"),
+  Expect.isTrue "Linux /bin link target yields parent version" (Adapters.versionFromLinkTarget Platform.Linux (fakePath "/home/u/.local/share/fanvm/versions/v22.14.0/bin") = Some "v22.14.0"),
+  Expect.isTrue "macOS /bin link target yields parent version" (Adapters.versionFromLinkTarget Platform.MacOs (fakePath "/Users/u/fanvm/versions/v20.18.3/bin") = Some "v20.18.3")
+]
+
+let cliParsing _ = Expect.all [
+  Expect.isTrue "no args shows help" (match Cli.parseArgs [] with
+  | Ok (Args.Help text) -> String.contains text "Usage: fanvm"
+  | _ -> false),
+  Expect.isTrue "install defaults to LTS" (Cli.parseArgs [
+    "install"
+  ] = Ok (Args.Parsed (Commands.Install { setDefault = false, spec = Domain.Lts }))),
+  Expect.isTrue "install -c -d" (Cli.parseArgs [
+    "install",
+    "-c",
+    "-d"
+  ] = Ok (Args.Parsed (Commands.Install { setDefault = true, spec = Domain.Current }))),
+  Expect.isTrue "install rejects --lts and --current together" (match Cli.parseArgs [
+    "install",
+    "--lts",
+    "--current"
+  ] with
+  | Err _ -> true
+  | Ok _ -> false),
+  Expect.isTrue "use requires version or flag" (match Cli.parseArgs ["use"] with
+  | Err _ -> true
+  | Ok _ -> false),
+  Expect.isTrue "list --update implies --remote" (Cli.parseArgs [
+    "list",
+    "-u"
+  ] = Ok (Args.Parsed (Commands.ListVersions { limit = 25, remote = true, update = true }))),
+  Expect.isTrue "list rejects negative limit" (match Cli.parseArgs ["list", "--limit", "-1"] with
+  | Err _ -> true
+  | Ok _ -> false)
+]
+
+let useCommandNeedsNoRegistry _ =
+  let env = {
+    store = fakeStore ["v20.18.3", "v22.14.0"] (Some "v20.18.3") (Some sampleIndexJson),
+    ui = silentUi
+  }
+  Expect.all [
+    Expect.equal showStringResult (Ok "v22.14.0") (Commands.runUse env (Domain.Major 22)),
+    Expect.equal showStringResult (Ok "v22.14.0") (Commands.runUse env Domain.Lts),
+    Expect.equal showStringResult (Err (Domain.VersionNotInstalled "v18")) (Commands.runUse env (Domain.Major 18))
+  ]
+
+let uninstallCommandNeedsNoRegistry _ =
+  let env = {
+    store = fakeStore ["v20.18.3", "v22.14.0"] (Some "v22.14.0") (Some sampleIndexJson),
+    ui = silentUi
+  }
+  Expect.all [
+    Expect.equal showStringResult (Ok "v20.18.3") (Commands.runUninstall env (Domain.Major 20)),
+    Expect.equal showStringResult (Err (Domain.VersionNotInstalled "v18.0.0")) (Commands.runUninstall env (Domain.Patch 18 0 0))
+  ]
+
+let installCommandFlows _ =
+  let freshEnv = {
+    config = fakeConfig,
+    registry = fakeRegistry (Ok sampleIndexJson) (Ok ()),
+    store = fakeStore [] None None,
+    ui = silentUi
+  }
+  let alreadyInstalledEnv = {
+    config = fakeConfig,
+    registry = fakeRegistry (Err (Domain.NetworkError "should not download")) (Err (Domain.NetworkError "should not download")),
+    store = fakeStore ["v22.14.0"] None (Some sampleIndexJson),
+    ui = silentUi
+  }
+  let staleCacheEnv = {
+    config = fakeConfig,
+    registry = fakeRegistry (Ok sampleIndexJson) (Ok ()),
+    store = fakeStore [] None (Some "[]"),
+    ui = silentUi
+  }
+  Expect.all [
+    Expect.equal showStringResult (Ok "v22.14.0") (Commands.runInstall freshEnv {
+      setDefault = false,
+      spec = Domain.Lts
+    }),
+    Expect.equal showStringResult (Ok "v22.14.0") (Commands.runInstall alreadyInstalledEnv {
+      setDefault = true,
+      spec = Domain.Major 22
+    }),
+    Expect.equal showStringResult (Ok "v23.8.0") (Commands.runInstall staleCacheEnv {
+      setDefault = false,
+      spec = Domain.Current
+    })
+  ]
+
+let listCommandFlows _ =
+  let localEnv = {
+    store = fakeStore ["v20.18.3", "v22.14.0"] (Some "v22.14.0") None,
+    ui = silentUi
+  }
+  let remoteEnv = {
+    registry = fakeRegistry (Ok sampleIndexJson) (Ok ()),
+    store = fakeStore ["v22.14.0"] (Some "v22.14.0") None,
+    ui = silentUi
+  }
+  Expect.all [
+    Expect.isTrue "local list returns 2 sorted rows" (match Commands.runListLocal localEnv with
+    | Ok [first, second] ->
+      first.version = "v22.14.0" && first.active && second.version = "v20.18.3" && not second.active
+    | _ -> false),
+    Expect.isTrue "remote list merges installed and active flags" (match Commands.runList remoteEnv {
+      limit = 3,
+      remote = true,
+      update = true
+    } with
+    | Ok [first, second, third] ->
+      first.version = "v27.0.0-alpha.0.3.0" && second.version = "v23.8.0" && not second.installed && third.version = "v22.14.0" && third.installed && third.active && third.lts = Some "Jod"
+    | _ -> false)
+  ]
+
+hermeticEnv : Path -> Env
+let hermeticEnv homeDir = { Env with
+  args _ = [],
+  get name = if name = "FANVM_NODE" then
+    Some "already-set"
+  else if name = "HOME" || name = "USERPROFILE" then
+    Path.toString homeDir |> Results.eitherBind Some (fun _ -> None)
+  else
+    None
+}
+
+let joinOrEmpty parent child =
+  match Path.fromString child with
+  | Ok rel -> Path.join parent rel
+  | Err _ -> parent
+
+createFakeVersion : FileSystem -> Platform.Os -> Path -> String -> Result Unit FileSystem.Error / { FileSystem }
+let createFakeVersion fs os versionsDir version =
+  let versionDir = joinOrEmpty versionsDir version
+  let targetDir =
+    match os with
+    | Platform.Windows -> versionDir
+    | _ -> joinOrEmpty versionDir "bin"
+  fs.createDirectories targetDir
+
+let fsStoreLifecycle ctx =
+  let hostOs = if Path.nativeEncoding = "windows" then Platform.Windows else Platform.Linux
+  let homeDir = ctx.tempRoot
+  let versionsDir = joinOrEmpty homeDir "versions"
+  let config = {
+    arch = Platform.X64,
+    baseUrl = "https://nodejs.org/dist",
+    currentLink = joinOrEmpty homeDir "current",
+    homeDir = homeDir,
+    indexPath = joinOrEmpty homeDir "index.json",
+    os = hostOs,
+    versionsDir = versionsDir
+  }
+  let host = {
+    concurrency = ctx.runtime.concurrency,
+    env = hermeticEnv homeDir,
+    fs = ctx.runtime.fs,
+    process = ProcessHost.native
+  }
+  let store = Adapters.fsStore host config
+  let _ = store.ensureLayout ()
+  let _ = createFakeVersion ctx.runtime.fs hostOs versionsDir "v20.18.3"
+  let _ = createFakeVersion ctx.runtime.fs hostOs versionsDir "v22.14.0"
+  let listed = store.listInstalled ()
+  let activated = store.activate "v22.14.0"
+  let activeAfterUse = store.activeVersion ()
+  let removed = store.removeVersion "v22.14.0"
+  let listedAfterRemove = store.listInstalled ()
+  let activeAfterRemove = store.activeVersion ()
+  Expect.all [
+    Expect.isTrue "listInstalled returns unquoted sorted versions" (listed = Ok [
+      "v22.14.0",
+      "v20.18.3"
+    ]),
+    Expect.isTrue "activate succeeds on real directory" (match activated with
+    | Ok _ -> true
+    | Err _ -> false),
+    Expect.isTrue "activeVersion returns unquoted active version" (activeAfterUse = Ok (Some "v22.14.0")),
+    Expect.isTrue "removeVersion removes active version cleanly" (removed = Ok ()),
+    Expect.isTrue "listInstalled reflects removal" (listedAfterRemove = Ok ["v20.18.3"]),
+    Expect.isTrue "activeVersion clears after removing active version" (activeAfterRemove = Ok None)
+  ]
+
+tests : Test.Suite Test.Context { Concurrency, Env, FileSystem, ProcessHost.Process }
+let tests = Test.describe "fanvm" [
+  Test.test "decodes index.json and resolves releases" domainDecodingAndResolution,
+  Test.test "formats version table" tableFormatting,
+  Test.test "extracts unquoted version from link target" linkTargetVersionExtraction,
+  Test.test "parses CLI arguments and validates flags" cliParsing,
+  Test.test "use runs with store and ui only" useCommandNeedsNoRegistry,
+  Test.test "uninstall runs with store and ui only" uninstallCommandNeedsNoRegistry,
+  Test.test "install handles fresh, cached, and stale-index flows" installCommandFlows,
+  Test.test "list handles local and remote flows" listCommandFlows,
+  Test.test "fsStore lists, activates, reads active, and removes real versions" fsStoreLifecycle
+]

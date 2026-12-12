@@ -3,9 +3,8 @@ manifest-version = 1
 [package]
 name = "platform"
 version = "0.1.0"
-publish = false
 fai-version = "^0.1.0"
 description = "Operating system, architecture, home directory and environment helpers for CLI tools"
 
 [dependencies]
-errorhandling = { path = "../errorhandling" }
+errorhandling = { git = "https://github.com/AngelMunoz/fai-projects.git", subdir = "packages/errorhandling", version = "^0.1.0" }

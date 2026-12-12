@@ -1,7 +1,25 @@
 manifest-version = 1
+lock-targets = [
+  "x86_64-unknown-linux-gnu",
+  "aarch64-unknown-linux-gnu",
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+  "x86_64-pc-windows-msvc",
+  "aarch64-pc-windows-msvc",
+]
 
 [workspace]
 members = ["apps/*", "packages/*"]
 
 [toolchain]
 version = "0.1.0"
+
+# Portable declarations use this checkout explicitly during workspace development.
+
+[[overrides]]
+replace = { git = "https://github.com/AngelMunoz/fai-projects.git", subdir = "packages/errorhandling" }
+with = { path = "packages/errorhandling" }
+
+[[overrides]]
+replace = { git = "https://github.com/AngelMunoz/fai-projects.git", subdir = "packages/platform" }
+with = { path = "packages/platform" }

@@ -1,0 +1,46 @@
+module Capabilities
+
+import platform.Platform as Platform
+
+/// Validated runtime configuration constructed once at the composition root.
+/// No module below `Main` reads environment variables or detects the host OS.
+public type Config = {
+  arch : Platform.Arch,
+  baseUrl : String,
+  currentLink : Path,
+  homeDir : Path,
+  indexPath : Path,
+  os : Platform.Os,
+  versionsDir : Path
+}
+
+/// Remote Node.js release registry capability.
+/// Parameterized by effect row `'e` so production runs over HTTP/TLS while
+/// unit tests supply pure fakes (`'e = {}`).
+public type Registry 'e = {
+  downloadArchive : String -> Path -> Result Unit Domain.Error / 'e,
+  fetchIndex : Unit -> Result String Domain.Error / 'e
+}
+
+/// Local installation store and activation capability.
+/// Owns layout, cached index, archive extraction, installed versions, and the
+/// active `current` link + shell environment setup.
+public type Store 'e = {
+  activate : String -> Result Path Domain.Error / 'e,
+  activeVersion : Unit -> Result (Option String) Domain.Error / 'e,
+  ensureLayout : Unit -> Result Unit Domain.Error / 'e,
+  extractAndInstall : Path -> String -> String -> Result Path Domain.Error / 'e,
+  isInstalled : String -> Result Bool Domain.Error / 'e,
+  listInstalled : Unit -> Result (List String) Domain.Error / 'e,
+  readCachedIndex : Unit -> Result (Option String) Domain.Error / 'e,
+  removeVersion : String -> Result Unit Domain.Error / 'e,
+  writeCachedIndex : String -> Result Unit Domain.Error / 'e
+}
+
+/// User-facing output capability, decoupling commands from console formatting.
+public type Ui 'e = {
+  info : String -> Unit / 'e,
+  renderTable : List Domain.VersionRow -> Unit / 'e,
+  success : String -> Unit / 'e,
+  warn : String -> Unit / 'e
+}
