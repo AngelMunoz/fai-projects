@@ -1,0 +1,379 @@
+module Platform
+
+/// The operating system a CLI tool is running on.
+/// `UnknownOs` keeps the raw system name so callers can still report it.
+public type Os =
+  | Windows
+  | Linux
+  | MacOs
+  | FreeBsd
+  | UnknownOs String
+
+/// The processor architecture a CLI tool is running on.
+/// `UnknownArch` keeps the raw machine name so callers can still report it.
+public type Arch =
+  | X64
+  | Arm64
+  | X86
+  | ArmV7
+  | UnknownArch String
+
+/// The detected operating system and architecture.
+public type Info = { arch : Arch, os : Os }
+
+/// Runs one external command and returns its trimmed text output.
+/// The application supplies this, usually as a thin adapter over the
+/// `process` package, so this package stays free of dependencies.
+/// A failed exit code or a spawn failure is an `Err` with a message.
+public type Runner 'e = { run : String -> List String -> Result String String / 'e }
+
+/// Map a `uname -s` value (or similar system name) to an `Os`.
+/// Matching is case-insensitive and ignores surrounding whitespace.
+public parseSystemName : String -> Os
+let parseSystemName name =
+  match String.toLower (String.trim name) with
+  | "windows" -> Windows
+  | "windows_nt" -> Windows
+  | "linux" -> Linux
+  | "darwin" -> MacOs
+  | "macos" -> MacOs
+  | "freebsd" -> FreeBsd
+  | other -> UnknownOs other
+example: parseSystemName "Darwin" = MacOs
+example: parseSystemName " linux " = Linux
+example: parseSystemName "SunOS" = UnknownOs "sunos"
+
+/// Map a `uname -m` or Windows `PROCESSOR_ARCHITECTURE` value to an `Arch`.
+/// Matching is case-insensitive and ignores surrounding whitespace.
+public parseArchName : String -> Arch
+let parseArchName name =
+  match String.toLower (String.trim name) with
+  | "x86_64" -> X64
+  | "amd64" -> X64
+  | "aarch64" -> Arm64
+  | "arm64" -> Arm64
+  | "x86" -> X86
+  | "i386" -> X86
+  | "i686" -> X86
+  | "armv7l" -> ArmV7
+  | "armv7" -> ArmV7
+  | "arm" -> ArmV7
+  | other -> UnknownArch other
+example: parseArchName "x86_64" = X64
+example: parseArchName "ARM64" = Arm64
+example: parseArchName "i686" = X86
+
+/// A short human readable name for an `Os`, for logs and error messages.
+public osLabel : Os -> String
+let osLabel os =
+  match os with
+  | Windows -> "Windows"
+  | Linux -> "Linux"
+  | MacOs -> "macOS"
+  | FreeBsd -> "FreeBSD"
+  | UnknownOs name -> name
+example: osLabel MacOs = "macOS"
+example: osLabel (UnknownOs "sunos") = "sunos"
+
+/// A short human readable name for an `Arch`, for logs and error messages.
+public archLabel : Arch -> String
+let archLabel arch =
+  match arch with
+  | X64 -> "x64"
+  | Arm64 -> "arm64"
+  | X86 -> "x86"
+  | ArmV7 -> "armv7"
+  | UnknownArch name -> name
+example: archLabel X64 = "x64"
+example: archLabel (UnknownArch "riscv64") = "riscv64"
+
+/// The entry separator used in a `PATH` style variable on this `Os`.
+public pathSeparator : Os -> String
+let pathSeparator os =
+  match os with
+  | Windows -> ";"
+  | _ -> ":"
+example: pathSeparator Windows = ";"
+example: pathSeparator Linux = ":"
+
+/// Split a `PATH` style value into its non-empty entries.
+public pathEntries : Os -> String -> List String
+let pathEntries os value =
+  List.filter (fun entry -> entry <> "") (String.split (pathSeparator os) value)
+example: pathEntries Linux "/a:/b::/c" = ["/a", "/b", "/c"]
+example: pathEntries Windows "C:\\a;C:\\b" = ["C:\\a", "C:\\b"]
+
+/// Whether a `PATH` style value already contains `entry`.
+/// On Windows the comparison ignores case, as Windows paths do.
+let entryEquals os first second =
+  if os = Windows then String.toLower first = String.toLower second else first = second
+
+public hasPathEntry : Os -> String -> String -> Bool
+let hasPathEntry os entry value =
+  List.any (fun candidate -> entryEquals os candidate entry) (pathEntries os value)
+example: hasPathEntry Linux "/b" "/a:/b" = true
+example: hasPathEntry Windows "c:\\B" "C:\\a;C:\\b" = true
+example: hasPathEntry Linux "/c" "/a:/b" = false
+
+/// Add `entry` to a `PATH` style value unless it is already there.
+/// The result never has a leading, trailing or doubled separator.
+public addPathEntry : Os -> String -> String -> String
+let addPathEntry os entry value =
+  if hasPathEntry os entry value then
+    String.join (pathSeparator os) (pathEntries os value)
+  else
+    String.join (pathSeparator os) (List.append (pathEntries os value) [entry])
+example: addPathEntry Linux "/c" "/a:/b" = "/a:/b:/c"
+example: addPathEntry Linux "/b" "/a:/b" = "/a:/b"
+example: addPathEntry Windows "C:\\c" "" = "C:\\c"
+
+/// One `export NAME=value` line for a POSIX shell profile.
+public exportLine : String -> String -> String
+let exportLine name value = "export " ++ name ++ "=" ++ value
+example: exportLine "NVMFS_NODE" "/home/u/nvmfs/current" = "export NVMFS_NODE=/home/u/nvmfs/current"
+
+/// The opening marker line of a managed block in a shell profile.
+public startMarker : String -> String
+let startMarker name = "# >>> " ++ name ++ " >>>"
+example: startMarker "nvmfs" = "# >>> nvmfs >>>"
+
+/// The closing marker line of a managed block in a shell profile.
+public endMarker : String -> String
+let endMarker name = "# <<< " ++ name ++ " <<<"
+example: endMarker "nvmfs" = "# <<< nvmfs <<<"
+
+let replaceBlock start finish block lines =
+  match lines with
+  | [] -> []
+  | line :: rest ->
+    if line = start then
+      List.append (start :: List.append block [finish]) (dropPastMarker finish rest)
+    else
+      line :: replaceBlock start finish block rest
+
+let dropPastMarker finish lines =
+  match lines with
+  | [] -> []
+  | line :: rest -> if line = finish then rest else dropPastMarker finish rest
+
+let stripCr line =
+  if String.length line > 0 && String.drop (String.length line - 1) line = "\r" then
+    String.take (String.length line - 1) line
+  else
+    line
+
+/// Insert or replace the marked block `name` inside `content`.
+/// Text outside the block is kept as it is, except that CRLF line
+/// endings are normalized to LF, so a CRLF profile replaces its
+/// block instead of gaining a second one on every run.
+public ensureMarkedBlock : String -> List String -> String -> String
+let ensureMarkedBlock name block content =
+  let start = startMarker name
+  let finish = endMarker name
+  let blockLines = start :: List.append block [finish]
+  let content = String.join "\n" (List.map stripCr (String.split "\n" content))
+  if List.member start (String.split "\n" content) then
+    String.join "\n" (replaceBlock start finish block (String.split "\n" content))
+  else if content = "" then
+    String.join "\n" blockLines ++ "\n"
+  else if String.drop (String.length content - 1) content = "\n" then
+    content ++ String.join "\n" blockLines ++ "\n"
+  else
+    content ++ "\n" ++ String.join "\n" blockLines ++ "\n"
+example: ensureMarkedBlock "x" ["export A=1"] "" = "# >>> x >>>\nexport A=1\n# <<< x <<<\n"
+example: ensureMarkedBlock "x" [
+  "export A=2"
+] "# >>> x >>>\nexport A=1\n# <<< x <<<\n" = "# >>> x >>>\nexport A=2\n# <<< x <<<\n"
+example: ensureMarkedBlock "x" [
+  "export A=2"
+] "# >>> x >>>\r\nexport A=1\r\n# <<< x <<<\r\n" = "# >>> x >>>\nexport A=2\n# <<< x <<<\n"
+
+/// Detect the operating system. Windows is known from the native path
+/// encoding, so no command runs there. Other systems ask `uname -s`.
+public detectOs : Runner 'e -> Result Os String / 'e
+let detectOs runner =
+  if Path.nativeEncoding = "windows" then
+    Ok Windows
+  else
+    Result.map parseSystemName (runner.run "uname" ["-s"])
+
+/// Detect the architecture. Windows reports it in an environment
+/// variable, so no command runs there. Other systems ask `uname -m`.
+public detectArch : Env -> Runner 'e -> Result Arch String / { Env | 'e }
+let detectArch env runner =
+  if Path.nativeEncoding = "windows" then
+    match env.get "PROCESSOR_ARCHITECTURE" with
+    | Some name -> Ok (parseArchName name)
+    | None -> Err "PROCESSOR_ARCHITECTURE is not set"
+  else
+    Result.map parseArchName (runner.run "uname" ["-m"])
+
+/// Detect both the operating system and the architecture.
+public detect : Env -> Runner 'e -> Result Info String / { Env | 'e }
+let detect env runner =
+  match detectOs runner with
+  | Err error -> Err error
+  | Ok os ->
+    match detectArch env runner with
+    | Err error -> Err error
+    | Ok arch -> Ok { arch = arch, os = os }
+
+let pathFrom text =
+  match Path.fromString text with
+  | Ok path -> Some path
+  | Err _ -> None
+
+let childPath parent child =
+  match Path.fromString child with
+  | Ok child -> Some (Path.join parent child)
+  | Err _ -> None
+
+let lookupPath get name =
+  match get name with
+  | Some text -> pathFrom text
+  | None -> None
+
+/// The current user's home directory, when it can be found, using
+/// `get` to read variables. Windows reads `USERPROFILE`, other
+/// systems read `HOME`.
+public homeDirectoryWith : (String -> Option String / 'e) -> Os -> Option Path / 'e
+let homeDirectoryWith get os =
+  match os with
+  | Windows -> lookupPath get "USERPROFILE"
+  | _ -> lookupPath get "HOME"
+
+/// The current user's home directory, when it can be found.
+/// Windows reads `USERPROFILE`, other systems read `HOME`.
+public homeDirectory : Env -> Os -> Option Path / { Env }
+let homeDirectory env os = homeDirectoryWith env.get os
+
+/// The per-user data directory an application can store state in,
+/// using `get` to read variables. Windows reads `LOCALAPPDATA`,
+/// macOS uses `~/Library/Application Support`, and other systems
+/// use `XDG_DATA_HOME` or `~/.local/share`.
+public localDataDirectoryWith : (String -> Option String / 'e) -> Os -> Option Path / 'e
+let localDataDirectoryWith get os =
+  match os with
+  | Windows -> lookupPath get "LOCALAPPDATA"
+  | MacOs ->
+    match homeDirectoryWith get os with
+    | Some home -> childPath home "Library/Application Support"
+    | None -> None
+  | _ ->
+    match lookupPath get "XDG_DATA_HOME" with
+    | Some path -> Some path
+    | None ->
+      match homeDirectoryWith get os with
+      | Some home -> childPath home ".local/share"
+      | None -> None
+
+/// The per-user data directory an application can store state in.
+/// Windows reads `LOCALAPPDATA`, macOS uses `~/Library/Application Support`,
+/// and other systems use `XDG_DATA_HOME` or `~/.local/share`.
+public localDataDirectory : Env -> Os -> Option Path / { Env }
+let localDataDirectory env os = localDataDirectoryWith env.get os
+
+/// Set a per-user environment variable for future sessions.
+/// Only Windows has such a store, so this runs `setx` there and
+/// fails on other systems, where shell profile exports are the way.
+/// Note that `setx` truncates values longer than 1024 characters.
+public setUserVariable : Runner 'e -> Os -> String -> String -> Result Unit String / 'e
+let setUserVariable runner os name value =
+  match os with
+  | Windows -> Result.map (fun _ -> ()) (runner.run "setx" [name, value])
+  | _ ->
+    Err "user environment variables are only supported on Windows; use shell profile exports instead"
+
+/// The shell profile file exports belong in, if this `Os` has one.
+/// macOS uses `.zshrc`, Linux and FreeBSD use `.bashrc`.
+public shellProfilePath : Env -> Os -> Option Path / { Env }
+let shellProfilePath env os =
+  match os with
+  | Windows -> None
+  | UnknownOs _ -> None
+  | MacOs ->
+    match homeDirectory env os with
+    | Some home -> childPath home ".zshrc"
+    | None -> None
+  | _ ->
+    match homeDirectory env os with
+    | Some home -> childPath home ".bashrc"
+    | None -> None
+
+/// Write `export` lines for `exports` into the shell profile, inside
+/// the marked block `name`, creating the file when it is missing.
+/// Running it again replaces the block instead of adding a second one.
+public ensureShellExports : { fs : FileSystem | _ } -> Env -> Os -> String -> List (String * String) -> Result Path String / { Env, FileSystem }
+let ensureShellExports env homeEnv os name exports =
+  match shellProfilePath homeEnv os with
+  | None -> Err ("no shell profile is known for " ++ osLabel os)
+  | Some profile ->
+    let existing =
+      match env.fs.readFile profile with
+      | Ok text -> Ok text
+      | Err error ->
+        if error.kind = FileSystem.NotFound then Ok "" else Err (FileSystem.errorToString error)
+    match existing with
+    | Err error -> Err error
+    | Ok text ->
+      let lines =
+        List.map (fun pair ->
+          match pair with
+          | (name, value) -> exportLine name value) exports
+      match env.fs.writeFile profile (ensureMarkedBlock name lines text) with
+      | Ok _ -> Ok profile
+      | Err error -> Err (FileSystem.errorToString error)
+
+let pathText path =
+  match Path.toString path with
+  | Ok text -> Ok text
+  | Err error -> Err (Path.errorToString error)
+
+/// Create a directory link at `link` pointing to `target`.
+/// This first tries the filesystem symlink. On Windows, where a
+/// symlink can need extra privilege, it falls back to `mklink /J`,
+/// which creates a junction without it.
+public createDirectoryLink : { fs : FileSystem | _ } -> Runner 'e -> Os -> Path -> Path -> Result Unit String / { FileSystem | 'e }
+let createDirectoryLink env runner os target link =
+  match env.fs.symlink target link true with
+  | Ok _ -> Ok ()
+  | Err error ->
+    match os with
+    | Windows ->
+      match (pathText link, pathText target) with
+      | (Ok linkText, Ok targetText) ->
+        Result.map (fun _ -> ()) (runner.run "cmd" ["/c", "mklink", "/J", linkText, targetText])
+      | (Err error, _) -> Err error
+      | (_, Err error) -> Err error
+    | _ -> Err (FileSystem.errorToString error)
+
+/// Replace the directory link at `link` so it points to `target`.
+/// An existing link is removed first. A real file or directory at
+/// `link` is an error, never something this deletes.
+public replaceDirectoryLink : { fs : FileSystem | _ } -> Runner 'e -> Os -> Path -> Path -> Result Unit String / { FileSystem | 'e }
+let replaceDirectoryLink env runner os target link =
+  match env.fs.linkMetadata link with
+  | Err error ->
+    if error.kind = FileSystem.NotFound then
+      createDirectoryLink env runner os target link
+    else
+      Err (FileSystem.errorToString error)
+  | Ok metadata ->
+    if metadata.kind = FileSystem.SymbolicLink then
+      match env.fs.removeDirectory link with
+      | Ok _ -> createDirectoryLink env runner os target link
+      | Err error -> Err (FileSystem.errorToString error)
+    else
+      Err ("path already exists and is not a link: " ++ Path.display link)
+
+/// Make a file executable. This is a no-op success on Windows.
+/// Other systems run `chmod +x`, because the filesystem capability
+/// can copy permissions but cannot set a mode itself.
+public makeExecutable : Runner 'e -> Os -> Path -> Result Unit String / 'e
+let makeExecutable runner os path =
+  match os with
+  | Windows -> Ok ()
+  | _ ->
+    match pathText path with
+    | Ok text -> Result.map (fun _ -> ()) (runner.run "chmod" ["+x", text])
+    | Err error -> Err error

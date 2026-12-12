@@ -1,0 +1,150 @@
+module Options
+
+/// Combinators for `Option`, in the style of
+/// FsToolkit.ErrorHandling. `map`, `bind` and `withDefault`
+/// delegate to the standard `Option` module (whose bind is
+/// called `andThen` there); the rest are added here.
+/// Steps forward their effects as `'e`.
+/// Map over the value inside an `Option`.
+public map : ('a -> 'b / 'e) -> Option 'a -> Option 'b / 'e
+let map f option = Option.map f option
+example: map (fun x -> x + 1) (Some 1) = Some 2
+example: map (fun x -> x + 1) None = None
+
+/// Chain a fallible step over an `Option`.
+/// The step only runs for `Some`, so `None` short-circuits.
+public bind : ('a -> Option 'b / 'e) -> Option 'a -> Option 'b / 'e
+let bind f option = Option.andThen f option
+example: bind (fun x -> Some (x + 1)) (Some 1) = Some 2
+example: bind (fun x -> Some (x + 1)) None = None
+
+/// The contained value, or `fallback` for `None`.
+public withDefault : 'a -> Option 'a -> 'a
+let withDefault fallback option = Option.withDefault fallback option
+example: withDefault 0 (Some 5) = 5
+example: withDefault 0 None = 0
+
+/// Keep a `Some` value only when it passes `predicate`.
+public filter : ('a -> Bool / 'e) -> Option 'a -> Option 'a / 'e
+let filter predicate option =
+  match option with
+  | Some value -> if predicate value then Some value else None
+  | None -> None
+example: filter (fun x -> x > 0) (Some 3) = Some 3
+example: filter (fun x -> x > 0) (Some 0) = None
+
+/// Replace `None` with an alternative `Option`.
+public orElse : Option 'a -> Option 'a -> Option 'a
+let orElse alternative option =
+  match option with
+  | Some value -> Some value
+  | None -> alternative
+example: orElse (Some 2) None = Some 2
+example: orElse (Some 2) (Some 1) = Some 1
+
+/// Replace `None` with an alternative computed on demand.
+public orElseWith : (Unit -> Option 'a / 'e) -> Option 'a -> Option 'a / 'e
+let orElseWith fallback option =
+  match option with
+  | Some value -> Some value
+  | None -> fallback ()
+example: orElseWith (fun _ -> Some 2) None = Some 2
+
+/// Pair two `Some` values. Any `None` makes the whole thing `None`.
+public zip : Option 'a -> Option 'b -> Option ('a * 'b)
+let zip first second =
+  match (first, second) with
+  | (Some a, Some b) -> Some (a, b)
+  | _ -> None
+example: zip (Some 1) (Some "a") = Some (1, "a")
+example: zip (Some 1) None = None
+
+/// Bind both cases of an `Option` at once; each step returns the output.
+/// This is the canonical two-sided fold in FsToolkit.ErrorHandling.
+public eitherBind : ('a -> 'b / 'e) -> (Unit -> 'b / 'e) -> Option 'a -> 'b / 'e
+let eitherBind onSome onNone option =
+  match option with
+  | Some value -> onSome value
+  | None -> onNone ()
+example: eitherBind (fun x -> x + 1) (fun _ -> 0) (Some 1) = 2
+example: eitherBind (fun x -> x + 1) (fun _ -> 0) None = 0
+
+/// Fold an `Option` to one value by handling both cases.
+/// Same as `eitherBind`, kept only for FsToolkit parity.
+public either : ('a -> 'b / 'e) -> (Unit -> 'b / 'e) -> Option 'a -> 'b / 'e
+let either onSome onNone option = eitherBind onSome onNone option
+example: either (fun x -> x + 1) (fun _ -> 0) (Some 1) = 2
+
+/// Turn an `Ok` into `Some` and an `Err` into `None`.
+public ofResult : Result 'a 'error -> Option 'a
+let ofResult result =
+  match result with
+  | Ok value -> Some value
+  | Err _ -> None
+example: ofResult (Ok 3) = Some 3
+example: ofResult (Err "no") = None
+
+/// Turn an `Option` into a `Result`, with `error` for `None`.
+public toResult : 'error -> Option 'a -> Result 'a 'error
+let toResult error option =
+  match option with
+  | Some value -> Ok value
+  | None -> Err error
+example: toResult "missing" (Some 3) = Ok 3
+example: toResult "missing" None = Err "missing"
+
+/// Run a step over an `Option` and keep only full successes.
+/// A fallible step over `None` stays `None` without running.
+public traverseResult : ('a -> Result 'b 'error / 'e) -> Option 'a -> Result (Option 'b) 'error / 'e
+let traverseResult f option =
+  match option with
+  | Some value ->
+    match f value with
+    | Ok mapped -> Ok (Some mapped)
+    | Err error -> Err error
+  | None -> Ok None
+example: traverseResult (fun x -> Ok (x + 1)) (Some 1) = Ok (Some 2)
+example: traverseResult (fun x -> Ok (x + 1)) None = Ok None
+
+/// Move a `Result` out of an `Option`.
+public sequenceResult : Option (Result 'a 'error) -> Result (Option 'a) 'error
+let sequenceResult option = traverseResult (fun value -> value) option
+example: sequenceResult (Some (Ok 3)) = Ok (Some 3)
+example: sequenceResult (Some (Err "no")) = Err "no"
+example: sequenceResult None = Ok None
+
+/// Turn any `Some` value into `Some ()`, keeping `None` as it is.
+public ignore : Option 'a -> Option Unit
+let ignore option = Option.map (fun _ -> ()) option
+example: ignore (Some 3) = Some ()
+example: ignore None = None
+
+/// Run a side step for a `Some` value, then keep the `Option`.
+public teeSome : ('a -> Unit / 'e) -> Option 'a -> Option 'a / 'e
+let teeSome step option =
+  match option with
+  | Some value ->
+    let _ = step value
+    Some value
+  | None -> None
+
+/// Run a side step for `None`, then keep the `Option`.
+public teeNone : (Unit -> Unit / 'e) -> Option 'a -> Option 'a / 'e
+let teeNone step option =
+  match option with
+  | Some value -> Some value
+  | None ->
+    let _ = step ()
+    None
+
+/// Run a side step for a `Some` value that passes `predicate`.
+public teeIf : ('a -> Bool / 'e) -> ('a -> Unit / 'e) -> Option 'a -> Option 'a / 'e
+let teeIf predicate step option =
+  match option with
+  | Some value ->
+    if predicate value then
+      let _ = step value
+      Some value
+    else
+      Some value
+  | None -> None

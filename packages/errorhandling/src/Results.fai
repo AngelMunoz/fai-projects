@@ -1,0 +1,229 @@
+module Results
+
+/// Combinators for `Result`, in the style of FsToolkit.ErrorHandling.
+/// Every function takes the step first and the value last, so chains
+/// read top to bottom with `|>`. Functions that run a caller step
+/// forward its effects as `'e`.
+/// Map over the success value of a `Result`.
+public map : ('a -> 'b / 'e) -> Result 'a 'error -> Result 'b 'error / 'e
+let map f result =
+  match result with
+  | Ok value -> Ok (f value)
+  | Err error -> Err error
+example: map (fun x -> x + 1) (Ok 1) = Ok 2
+example: map (fun x -> x + 1) (Err "no") = Err "no"
+
+/// Map over the error value of a `Result`.
+public mapError : ('a -> 'b / 'e) -> Result 'ok 'a -> Result 'ok 'b / 'e
+let mapError f result =
+  match result with
+  | Ok value -> Ok value
+  | Err error -> Err (f error)
+example: mapError (fun e -> e ++ "!") (Err "no") = Err "no!"
+example: mapError (fun e -> e ++ "!") (Ok 1) = Ok 1
+
+/// Chain a fallible step over the success value of a `Result`.
+/// The step only runs for `Ok`, so failures short-circuit.
+public bind : ('a -> Result 'b 'error / 'e) -> Result 'a 'error -> Result 'b 'error / 'e
+let bind f result =
+  match result with
+  | Ok value -> f value
+  | Err error -> Err error
+example: bind (fun x -> Ok (x + 1)) (Ok 1) = Ok 2
+example: bind (fun x -> Ok (x + 1)) (Err "no") = Err "no"
+
+/// Keep an `Ok` value only when it passes `predicate`.
+/// A kept value stays as it is; anything else becomes `Err error`.
+public filter : ('a -> Bool / 'e) -> 'error -> Result 'a 'error -> Result 'a 'error / 'e
+let filter predicate error result =
+  match result with
+  | Ok value -> if predicate value then Ok value else Err error
+  | Err error -> Err error
+example: filter (fun x -> x > 0) "not positive" (Ok 3) = Ok 3
+example: filter (fun x -> x > 0) "not positive" (Ok 0) = Err "not positive"
+
+/// Replace an `Err` with an alternative `Result`.
+public orElse : Result 'a 'error -> Result 'a 'error -> Result 'a 'error
+let orElse alternative result =
+  match result with
+  | Ok value -> Ok value
+  | Err _ -> alternative
+example: orElse (Ok 2) (Err "no") = Ok 2
+example: orElse (Ok 2) (Ok 1) = Ok 1
+
+/// Replace an `Err` with an alternative computed from the error.
+public orElseWith : ('error -> Result 'a 'error / 'e) -> Result 'a 'error -> Result 'a 'error / 'e
+let orElseWith recover result =
+  match result with
+  | Ok value -> Ok value
+  | Err error -> recover error
+example: orElseWith (fun _ -> Ok 0) (Err "no") = Ok 0
+example: orElseWith (fun _ -> Ok 0) (Ok 1) = Ok 1
+
+/// Bind both sides of a `Result` at once; each step returns the output.
+/// This is the canonical two-sided fold in FsToolkit.ErrorHandling.
+public eitherBind : ('a -> 'b / 'e) -> ('error -> 'b / 'e) -> Result 'a 'error -> 'b / 'e
+let eitherBind onOk onError result =
+  match result with
+  | Ok value -> onOk value
+  | Err error -> onError error
+example: eitherBind (fun x -> x + 1) (fun _ -> 0) (Ok 1) = 2
+example: eitherBind (fun x -> x + 1) (fun _ -> 0) (Err "no") = 0
+
+/// Fold a `Result` to one value by handling both cases.
+/// Same as `eitherBind`; FsToolkit marks this name obsolete
+/// in favour of `eitherBind`, and it is kept here only for parity.
+public either : ('a -> 'b / 'e) -> ('error -> 'b / 'e) -> Result 'a 'error -> 'b / 'e
+let either onOk onError result = eitherBind onOk onError result
+example: either (fun x -> x + 1) (fun _ -> 0) (Ok 1) = 2
+
+/// Map both sides of a `Result` at once.
+public eitherMap : ('a -> 'b / 'e) -> ('error -> 'error2 / 'e) -> Result 'a 'error -> Result 'b 'error2 / 'e
+let eitherMap onOk onError result =
+  match result with
+  | Ok value -> Ok (onOk value)
+  | Err error -> Err (onError error)
+example: eitherMap (fun x -> x + 1) (fun e -> e ++ "!") (Err "no") = Err "no!"
+
+/// Apply a wrapped function to a wrapped value.
+/// The function side wins when both sides are `Err`.
+public apply : Result ('a -> 'b / 'e) 'error -> Result 'a 'error -> Result 'b 'error / 'e
+let apply wrapped result =
+  match (wrapped, result) with
+  | (Ok f, Ok value) -> Ok (f value)
+  | (Err error, _) -> Err error
+  | (_, Err error) -> Err error
+example: apply (Ok (fun x -> x + 1)) (Ok 1) = Ok 2
+example: apply (Err "f") (Err "x") = Err "f"
+
+/// Combine two `Result` values with a function. The first `Err` wins.
+public map2 : ('a -> 'b -> 'c / 'e) -> Result 'a 'error -> Result 'b 'error -> Result 'c 'error / 'e
+let map2 f first second =
+  match (first, second) with
+  | (Ok a, Ok b) -> Ok (f a b)
+  | (Err error, _) -> Err error
+  | (_, Err error) -> Err error
+example: map2 (fun a b -> a + b) (Ok 1) (Ok 2) = Ok 3
+example: map2 (fun a b -> a + b) (Err "a") (Err "b") = Err "a"
+
+/// Combine three `Result` values with a function. The first `Err` wins.
+public map3 : ('a -> 'b -> 'c -> 'd / 'e) -> Result 'a 'error -> Result 'b 'error -> Result 'c 'error -> Result 'd 'error / 'e
+let map3 f first second third =
+  match (first, second, third) with
+  | (Ok a, Ok b, Ok c) -> Ok (f a b c)
+  | (Err error, _, _) -> Err error
+  | (_, Err error, _) -> Err error
+  | (_, _, Err error) -> Err error
+example: map3 (fun a b c -> a + b + c) (Ok 1) (Ok 2) (Ok 3) = Ok 6
+
+/// Pair two `Ok` values. The first `Err` wins.
+public zip : Result 'a 'error -> Result 'b 'error -> Result ('a * 'b) 'error
+let zip first second = map2 (fun a b -> (a, b)) first second
+example: zip (Ok 1) (Ok "a") = Ok (1, "a")
+example: zip (Err "a") (Ok 1) = Err "a"
+
+/// Pair the errors of two `Result` values. When either side
+/// is `Ok`, that value wins on its own.
+public zipError : Result 'a 'error -> Result 'a 'error2 -> Result 'a ('error * 'error2)
+let zipError first second =
+  match (first, second) with
+  | (Err e1, Err e2) -> Err (e1, e2)
+  | (Ok value, _) -> Ok value
+  | (_, Ok value) -> Ok value
+example: zipError (Err "a") (Err "b") = Err ("a", "b")
+example: zipError (Ok 1) (Err "b") = Ok 1
+
+/// Turn any `Ok` value into `Ok ()`, keeping an `Err` as it is.
+public ignore : Result 'a 'error -> Result Unit 'error
+let ignore result = map (fun _ -> ()) result
+example: ignore (Ok 3) = Ok ()
+example: ignore (Err "no") = Err "no"
+
+/// Drop a `Result Unit` entirely, whatever it holds.
+public ignoreError : Result Unit 'error -> Unit
+let ignoreError result =
+  match result with
+  | Ok _ -> ()
+  | Err _ -> ()
+example: ignoreError (Err "no") = ()
+
+/// Replace the whole error with a fixed one, keeping an `Ok`.
+public setError : 'error -> Result 'a 'errorIgnored -> Result 'a 'error
+let setError error result = mapError (fun _ -> error) result
+example: setError "fixed" (Err 3) = Err "fixed"
+example: setError "fixed" (Ok 1) = Ok 1
+
+/// Replace a `Unit` error with a meaningful one, keeping an `Ok`.
+/// Safer than `setError`, because a `Unit` error holds nothing to lose.
+public withError : 'error -> Result 'a Unit -> Result 'a 'error
+let withError error result = mapError (fun _ -> error) result
+example: withError "fixed" (Err ()) = Err "fixed"
+
+/// The error inside an `Err`, or `fallback` for an `Ok`.
+public defaultError : 'error -> Result 'a 'error -> 'error
+let defaultError fallback result =
+  match result with
+  | Err error -> error
+  | Ok _ -> fallback
+example: defaultError "none" (Err "bad") = "bad"
+example: defaultError "none" (Ok 1) = "none"
+
+/// The value inside an `Ok`, or one computed from the error.
+public valueOr : ('error -> 'a / 'e) -> Result 'a 'error -> 'a / 'e
+let valueOr recover result =
+  match result with
+  | Ok value -> value
+  | Err error -> recover error
+example: valueOr (fun _ -> 0) (Ok 3) = 3
+example: valueOr (fun e -> String.length e) (Err "no") = 2
+
+/// Run a side step for an `Ok` value, then keep the `Result`.
+public tee : ('a -> Unit / 'e) -> Result 'a 'error -> Result 'a 'error / 'e
+let tee step result =
+  match result with
+  | Ok value ->
+    let _ = step value
+    Ok value
+  | Err error -> Err error
+
+/// Run a side step for an `Err` error, then keep the `Result`.
+public teeError : ('error -> Unit / 'e) -> Result 'a 'error -> Result 'a 'error / 'e
+let teeError step result =
+  match result with
+  | Ok value -> Ok value
+  | Err error ->
+    let _ = step error
+    Err error
+
+/// Run a side step for an `Ok` value that passes `predicate`.
+public teeIf : ('a -> Bool / 'e) -> ('a -> Unit / 'e) -> Result 'a 'error -> Result 'a 'error / 'e
+let teeIf predicate step result =
+  match result with
+  | Ok value ->
+    if predicate value then
+      let _ = step value
+      Ok value
+    else
+      Ok value
+  | Err error -> Err error
+
+/// Run a side step for an `Err` error that passes `predicate`.
+public teeErrorIf : ('error -> Bool / 'e) -> ('error -> Unit / 'e) -> Result 'a 'error -> Result 'a 'error / 'e
+let teeErrorIf predicate step result =
+  match result with
+  | Ok value -> Ok value
+  | Err error ->
+    if predicate error then
+      let _ = step error
+      Err error
+    else
+      Err error
+
+/// Turn an `Option` into a `Result`, with `error` for `None`.
+public ofOption : 'error -> Option 'a -> Result 'a 'error
+let ofOption error option =
+  match option with
+  | Some value -> Ok value
+  | None -> Err error
+example: ofOption "missing" (Some 3) = Ok 3
+example: ofOption "missing" None = Err "missing"

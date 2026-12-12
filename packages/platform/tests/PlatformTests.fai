@@ -1,0 +1,74 @@
+module PlatformTests
+
+let fakeGet name =
+  match name with
+  | "HOME" -> Some "/home/u"
+  | "USERPROFILE" -> Some "C:\\Users\\u"
+  | "LOCALAPPDATA" -> Some "C:\\Users\\u\\AppData\\Local"
+  | _ -> None
+
+let pathText path =
+  match path with
+  | Some path ->
+    match Path.toString path with
+    | Ok text -> text
+    | Err _ -> "<invalid>"
+  | None -> "<none>"
+
+let parsesSystemNames _ = Expect.all [
+  Expect.equal Platform.osLabel Platform.Windows (Platform.parseSystemName "Windows_NT"),
+  Expect.equal Platform.osLabel Platform.MacOs (Platform.parseSystemName "Darwin"),
+  Expect.equal Platform.osLabel Platform.Linux (Platform.parseSystemName " linux "),
+  Expect.equal Platform.osLabel (Platform.UnknownOs "sunos") (Platform.parseSystemName "SunOS")
+]
+
+let parsesArchNames _ = Expect.all [
+  Expect.equal Platform.archLabel Platform.X64 (Platform.parseArchName "x86_64"),
+  Expect.equal Platform.archLabel Platform.X64 (Platform.parseArchName "AMD64"),
+  Expect.equal Platform.archLabel Platform.Arm64 (Platform.parseArchName "aarch64"),
+  Expect.equal Platform.archLabel Platform.X86 (Platform.parseArchName "i686")
+]
+
+let addsPathEntryOnce _ = Expect.all [
+  Expect.equal identity "/a:/b:/c" (Platform.addPathEntry Platform.Linux "/c" "/a:/b"),
+  Expect.equal identity "/a:/b" (Platform.addPathEntry Platform.Linux "/b" "/a:/b"),
+  Expect.equal identity "C:\\a;C:\\b" (Platform.addPathEntry Platform.Windows "c:\\B" "C:\\a;C:\\b")
+]
+
+let markedBlockIsIdempotent _ =
+  let once = Platform.ensureMarkedBlock "nvmfs" ["export A=1"] "# user stuff\n"
+  let twice = Platform.ensureMarkedBlock "nvmfs" ["export A=2"] once
+  Expect.all [
+    Expect.isTrue "keeps user text" (String.contains twice "# user stuff"),
+    Expect.isTrue "has new value" (String.contains twice "export A=2"),
+    Expect.isTrue "drops old value" (not (String.contains twice "export A=1"))
+  ]
+
+let markedBlockHandlesCrLf _ =
+  let once =
+    Platform.ensureMarkedBlock "nvmfs" [
+      "export A=1"
+    ] "# >>> nvmfs >>>\r\nexport A=0\r\n# <<< nvmfs <<<\r\n"
+  Expect.all [
+    Expect.isTrue "has new value" (String.contains once "export A=1"),
+    Expect.isTrue "drops old value" (not (String.contains once "export A=0")),
+    Expect.isTrue "has one block" (not (String.contains (String.drop 10 once) "# >>> nvmfs >>>"))
+  ]
+
+let findsHomeDirectories _ = Expect.all [
+  Expect.equal identity "/home/u" (pathText (Platform.homeDirectoryWith fakeGet Platform.Linux)),
+  Expect.equal identity "C:\\Users\\u" (pathText (Platform.homeDirectoryWith fakeGet Platform.Windows)),
+  Expect.equal identity "C:\\Users\\u\\AppData\\Local" (pathText (Platform.localDataDirectoryWith fakeGet Platform.Windows)),
+  Expect.isTrue "linux data dir ends in share" (String.contains (pathText (Platform.localDataDirectoryWith fakeGet Platform.Linux)) "share"),
+  Expect.isTrue "mac data dir ends in Application Support" (String.contains (pathText (Platform.localDataDirectoryWith fakeGet Platform.MacOs)) "Application Support")
+]
+
+tests : Test.Suite Test.Context { }
+let tests = Test.describe "Platform" [
+  Test.test "parses system names" parsesSystemNames,
+  Test.test "parses architecture names" parsesArchNames,
+  Test.test "adds a PATH entry only once" addsPathEntryOnce,
+  Test.test "marked block is idempotent" markedBlockIsIdempotent,
+  Test.test "marked block handles CRLF" markedBlockHandlesCrLf,
+  Test.test "finds home directories" findsHomeDirectories
+]

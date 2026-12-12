@@ -1,0 +1,114 @@
+module Traverse
+
+/// Traversals over `List` and `Array`, in the style of
+/// FsToolkit.ErrorHandling. The `M` forms are monadic: they stop
+/// at the first failure and do not run the step, or even walk the
+/// rest of the list, after it. The `A` forms are applicative:
+/// they run every step and accumulate all errors in input order.
+let traverseResultMGo f values acc =
+  match values with
+  | [] -> Ok (List.reverse acc)
+  | value :: rest ->
+    match f value with
+    | Ok mapped -> traverseResultMGo f rest (mapped :: acc)
+    | Err error -> Err error
+
+/// Run a fallible step over a list, stopping at the first `Err`.
+public traverseResultM : ('a -> Result 'b 'error / 'e) -> List 'a -> Result (List 'b) 'error / 'e
+let traverseResultM f values = traverseResultMGo f values []
+example: traverseResultM (fun x -> Ok (x + 1)) [1, 2] = Ok [2, 3]
+example: traverseResultM (fun x -> if x > 0 then Ok x else Err "bad") [1, 0, 2] = Err "bad"
+
+/// Turn a list of `Result` values into a `Result` of a list.
+/// The first `Err` wins.
+public sequenceResultM : List (Result 'a 'error) -> Result (List 'a) 'error
+let sequenceResultM values = traverseResultM (fun value -> value) values
+example: sequenceResultM [Ok 1, Ok 2] = Ok [1, 2]
+example: sequenceResultM [Ok 1, Err "no"] = Err "no"
+
+let traverseResultAGo f values oks errors =
+  match values with
+  | [] -> if List.isEmpty errors then Ok (List.reverse oks) else Err (List.reverse errors)
+  | value :: rest ->
+    match f value with
+    | Ok mapped -> traverseResultAGo f rest (mapped :: oks) errors
+    | Err error -> traverseResultAGo f rest oks (error :: errors)
+
+/// Run a fallible step over a list, collecting every error.
+/// Errors come back as a list, in input order.
+public traverseResultA : ('a -> Result 'b 'error / 'e) -> List 'a -> Result (List 'b) (List 'error) / 'e
+let traverseResultA f values = traverseResultAGo f values [] []
+example: traverseResultA (fun x -> Ok (x + 1)) [1, 2] = Ok [2, 3]
+example: traverseResultA (fun x -> if x > 0 then Ok x else Err x) [1, 0, -1] = Err [0, -1]
+
+/// Turn a list of `Result` values into one, collecting every error.
+public sequenceResultA : List (Result 'a 'error) -> Result (List 'a) (List 'error)
+let sequenceResultA values = traverseResultA (fun value -> value) values
+example: sequenceResultA [Ok 1, Err "a", Err "b"] = Err ["a", "b"]
+
+/// Run a validating step over a list, collecting every error
+/// from every element, in input order.
+public traverseValidationA : ('a -> Validation.Validation 'b 'error / 'e) -> List 'a -> Validation.Validation (List 'b) 'error / 'e
+let traverseValidationA f values =
+  let combined =
+    List.foldl (fun acc value ->
+      Validation.map2 (fun done mapped -> mapped :: done) acc (f value)) (Ok []) values
+  Validation.map List.reverse combined
+example: traverseValidationA (fun x ->
+  if x > 0 then Ok x else Validation.error x) [1, 0, -1] = Err [0, -1]
+
+let traverseOptionMGo f values acc =
+  match values with
+  | [] -> Some (List.reverse acc)
+  | value :: rest ->
+    match f value with
+    | Some mapped -> traverseOptionMGo f rest (mapped :: acc)
+    | None -> None
+
+/// Run an optional step over a list, stopping at the first `None`.
+public traverseOptionM : ('a -> Option 'b / 'e) -> List 'a -> Option (List 'b) / 'e
+let traverseOptionM f values = traverseOptionMGo f values []
+
+/// Turn a list of `Option` values into an `Option` of a list.
+public sequenceOptionM : List (Option 'a) -> Option (List 'a)
+let sequenceOptionM values = traverseOptionM (fun value -> value) values
+example: sequenceOptionM [Some 1, Some 2] = Some [1, 2]
+example: sequenceOptionM [Some 1, None] = None
+
+let partitionGo values oks errors =
+  match values with
+  | [] -> (List.reverse oks, List.reverse errors)
+  | Ok value :: rest -> partitionGo rest (value :: oks) errors
+  | Err error :: rest -> partitionGo rest oks (error :: errors)
+
+/// Split a list of `Result` values into successes and errors,
+/// each keeping input order.
+public partitionResults : List (Result 'a 'error) -> (List 'a * List 'error)
+let partitionResults values = partitionGo values [] []
+example: partitionResults [Ok 1, Err "a", Ok 2] = ([1, 2], ["a"])
+
+/// Run a fallible step over an array, stopping at the first `Err`.
+public traverseArrayResultM : ('a -> Result 'b 'error / 'e) -> Array 'a -> Result (Array 'b) 'error / 'e
+let traverseArrayResultM f values =
+  Results.map Array.fromList (traverseResultM f (Array.toList values))
+example: traverseArrayResultM (fun x -> Ok (x + 1)) [| 1, 2 |] = Ok [| 2, 3 |]
+
+/// Turn an array of `Result` values into a `Result` of an array.
+public sequenceArrayResultM : Array (Result 'a 'error) -> Result (Array 'a) 'error
+let sequenceArrayResultM values = traverseArrayResultM (fun value -> value) values
+example: sequenceArrayResultM [| Ok 1, Err "no" |] = Err "no"
+
+/// Run a fallible step over an array, collecting every error.
+public traverseArrayResultA : ('a -> Result 'b 'error / 'e) -> Array 'a -> Result (Array 'b) (List 'error) / 'e
+let traverseArrayResultA f values =
+  Results.map Array.fromList (traverseResultA f (Array.toList values))
+
+/// Run an optional step over an array, stopping at the first `None`.
+public traverseArrayOptionM : ('a -> Option 'b / 'e) -> Array 'a -> Option (Array 'b) / 'e
+let traverseArrayOptionM f values =
+  Option.map Array.fromList (traverseOptionM f (Array.toList values))
+
+/// Split an array of `Result` values into successes and errors.
+public partitionArrayResults : Array (Result 'a 'error) -> (List 'a * List 'error)
+let partitionArrayResults values = partitionResults (Array.toList values)
+example: partitionArrayResults [| Ok 1, Err "a" |] = ([1], ["a"])

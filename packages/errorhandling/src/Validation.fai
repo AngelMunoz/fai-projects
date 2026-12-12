@@ -1,0 +1,121 @@
+module Validation
+
+/// Error-accumulating validation, in the style of
+/// FsToolkit.ErrorHandling. A `Validation` is a `Result` whose
+/// error side is a list, so `apply`, `map2`, `map3` and `zip`
+/// collect every error instead of stopping at the first one.
+/// `bind` still short-circuits, because the next step needs a value.
+public type Validation 'ok 'error = Result 'ok (List 'error)
+
+/// Wrap a good value.
+public ok : 'ok -> Validation 'ok 'error
+let ok value = Ok value
+example: ok 3 = Ok 3
+
+/// Wrap a single error.
+public error : 'error -> Validation 'ok 'error
+let error single = Err [single]
+example: error "bad" = Err ["bad"]
+
+/// Wrap a ready list of errors.
+public errors : List 'error -> Validation 'ok 'error
+let errors list = Err list
+example: errors ["a", "b"] = Err ["a", "b"]
+
+/// Turn a plain `Result` into a `Validation` with one error at most.
+public ofResult : Result 'ok 'error -> Validation 'ok 'error
+let ofResult result =
+  match result with
+  | Ok value -> Ok value
+  | Err single -> Err [single]
+example: ofResult (Err "bad") = Err ["bad"]
+example: ofResult (Ok 3) = Ok 3
+
+/// Map over the success value of a `Validation`.
+public map : ('a -> 'b / 'e) -> Validation 'a 'error -> Validation 'b 'error / 'e
+let map f validation = Results.map f validation
+example: map (fun x -> x + 1) (Ok 1) = Ok 2
+
+/// Map over every error of a `Validation`.
+public mapError : ('a -> 'b / 'e) -> Validation 'ok 'a -> Validation 'ok 'b / 'e
+let mapError f validation =
+  match validation with
+  | Ok value -> Ok value
+  | Err list -> Err (List.map f list)
+example: mapError (fun e -> e ++ "!") (Err ["a", "b"]) = Err ["a!", "b!"]
+
+/// Map over the whole error list at once.
+public mapErrors : (List 'a -> List 'b / 'e) -> Validation 'ok 'a -> Validation 'ok 'b / 'e
+let mapErrors f validation =
+  match validation with
+  | Ok value -> Ok value
+  | Err list -> Err (f list)
+example: mapErrors List.reverse (Err ["a", "b"]) = Err ["b", "a"]
+
+/// Chain a fallible step. This short-circuits like `Result`,
+/// because the step needs the success value to run at all.
+public bind : ('a -> Validation 'b 'error / 'e) -> Validation 'a 'error -> Validation 'b 'error / 'e
+let bind f validation = Results.bind f validation
+example: bind (fun x -> Ok (x + 1)) (Ok 1) = Ok 2
+example: bind (fun x -> Ok (x + 1)) (Err ["no"]) = Err ["no"]
+
+/// Apply a wrapped function to a wrapped value.
+/// Errors from both sides accumulate, function side first.
+public apply : Validation ('a -> 'b / 'e) 'error -> Validation 'a 'error -> Validation 'b 'error / 'e
+let apply wrapped validation =
+  match (wrapped, validation) with
+  | (Ok f, Ok value) -> Ok (f value)
+  | (Err list, Ok _) -> Err list
+  | (Ok _, Err list) -> Err list
+  | (Err first, Err second) -> Err (List.append first second)
+example: apply (Ok (fun x -> x + 1)) (Ok 1) = Ok 2
+example: apply (Err ["f"]) (Err ["x"]) = Err ["f", "x"]
+
+/// Combine two values with a function, accumulating errors
+/// from both sides in argument order.
+public map2 : ('a -> 'b -> 'c / 'e) -> Validation 'a 'error -> Validation 'b 'error -> Validation 'c 'error / 'e
+let map2 f first second =
+  match (first, second) with
+  | (Ok a, Ok b) -> Ok (f a b)
+  | (Err list, Ok _) -> Err list
+  | (Ok _, Err list) -> Err list
+  | (Err firstList, Err secondList) -> Err (List.append firstList secondList)
+example: map2 (fun a b -> a + b) (Ok 1) (Ok 2) = Ok 3
+example: map2 (fun a b -> a + b) (Err ["a"]) (Err ["b"]) = Err ["a", "b"]
+
+/// Combine three values with a function, accumulating errors
+/// from every side in argument order.
+let errorsOf validation =
+  match validation with
+  | Err list -> list
+  | Ok _ -> []
+
+public map3 : ('a -> 'b -> 'c -> 'd / 'e) -> Validation 'a 'error -> Validation 'b 'error -> Validation 'c 'error -> Validation 'd 'error / 'e
+let map3 f first second third =
+  match (first, second, third) with
+  | (Ok a, Ok b, Ok c) -> Ok (f a b c)
+  | _ -> Err (List.concat [errorsOf first, errorsOf second, errorsOf third])
+example: map3 (fun a b c -> a + b + c) (Ok 1) (Ok 2) (Ok 3) = Ok 6
+example: map3 (fun a b c -> a + b + c) (Err ["a"]) (Ok 2) (Err ["c"]) = Err ["a", "c"]
+
+/// Pair two `Ok` values, accumulating errors in argument order.
+public zip : Validation 'a 'error -> Validation 'b 'error -> Validation ('a * 'b) 'error
+let zip first second = map2 (fun a b -> (a, b)) first second
+example: zip (Ok 1) (Ok "a") = Ok (1, "a")
+example: zip (Err ["a"]) (Err ["b"]) = Err ["a", "b"]
+
+/// Replace an `Err` with an alternative `Validation`.
+public orElse : Validation 'a 'error2 -> Validation 'a 'error -> Validation 'a 'error2
+let orElse alternative validation =
+  match validation with
+  | Ok value -> Ok value
+  | Err _ -> alternative
+example: orElse (Ok 2) (Err ["no"]) = Ok 2
+
+/// Replace an `Err` with an alternative computed from the errors.
+public orElseWith : (List 'error -> Validation 'a 'error2 / 'e) -> Validation 'a 'error -> Validation 'a 'error2 / 'e
+let orElseWith recover validation =
+  match validation with
+  | Ok value -> Ok value
+  | Err list -> recover list
+example: orElseWith (fun _ -> Ok 0) (Err ["no"]) = Ok 0

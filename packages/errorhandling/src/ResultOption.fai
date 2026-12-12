@@ -1,0 +1,113 @@
+module ResultOption
+
+/// Combinators for the nested `Result (Option 'a) 'error` shape,
+/// in the style of FsToolkit.ErrorHandling. The `Option` layer is
+/// handled first-class, so a missing value is not an error.
+/// A present value: `Ok (Some value)`.
+public some : 'a -> Result (Option 'a) 'error
+let some value = Ok (Some value)
+example: some 3 = Ok (Some 3)
+
+/// A missing value that is not an error: `Ok None`.
+public none : Result (Option 'a) 'error
+let none = Ok None
+example: none = Ok None
+
+/// A present value: `Ok (Some value)`. Same as `some`.
+public singleton : 'a -> Result (Option 'a) 'error
+let singleton value = some value
+example: singleton 3 = Ok (Some 3)
+
+/// Map over the present value, leaving `None` and `Err` alone.
+public map : ('a -> 'b / 'e) -> Result (Option 'a) 'error -> Result (Option 'b) 'error / 'e
+let map f result =
+  match result with
+  | Ok (Some value) -> Ok (Some (f value))
+  | Ok None -> Ok None
+  | Err error -> Err error
+example: map (fun x -> x + 1) (Ok (Some 1)) = Ok (Some 2)
+example: map (fun x -> x + 1) (Ok None) = Ok None
+
+/// Map over the error, leaving the `Option` layer alone.
+public mapError : ('a -> 'b / 'e) -> Result (Option 'ok) 'a -> Result (Option 'ok) 'b / 'e
+let mapError f result = Results.mapError f result
+example: mapError (fun e -> e ++ "!") (Err "no") = Err "no!"
+
+/// Chain a fallible step over the present value.
+/// `None` and `Err` both pass through untouched.
+public bind : ('a -> Result (Option 'b) 'error / 'e) -> Result (Option 'a) 'error -> Result (Option 'b) 'error / 'e
+let bind f result =
+  match result with
+  | Ok (Some value) -> f value
+  | Ok None -> Ok None
+  | Err error -> Err error
+example: bind (fun x -> Ok (Some (x + 1))) (Ok (Some 1)) = Ok (Some 2)
+example: bind (fun x -> Ok (Some (x + 1))) (Ok None) = Ok None
+
+/// Apply a wrapped function to a present value.
+/// The function side wins when both sides are `Err`.
+public apply : Result (Option ('a -> 'b / 'e)) 'error -> Result (Option 'a) 'error -> Result (Option 'b) 'error / 'e
+let apply wrapped result =
+  match (wrapped, result) with
+  | (Ok (Some f), Ok (Some value)) -> Ok (Some (f value))
+  | (Err error, _) -> Err error
+  | (_, Err error) -> Err error
+  | _ -> Ok None
+example: apply (Ok (Some (fun x -> x + 1))) (Ok (Some 1)) = Ok (Some 2)
+example: apply (Ok None) (Ok (Some 1)) = Ok None
+
+/// Combine two present values with a function.
+/// Any `None` makes `Ok None`; the first `Err` wins.
+public map2 : ('a -> 'b -> 'c / 'e) -> Result (Option 'a) 'error -> Result (Option 'b) 'error -> Result (Option 'c) 'error / 'e
+let map2 f first second =
+  match (first, second) with
+  | (Ok (Some a), Ok (Some b)) -> Ok (Some (f a b))
+  | (Err error, _) -> Err error
+  | (_, Err error) -> Err error
+  | _ -> Ok None
+example: map2 (fun a b -> a + b) (Ok (Some 1)) (Ok (Some 2)) = Ok (Some 3)
+example: map2 (fun a b -> a + b) (Ok None) (Ok (Some 2)) = Ok None
+
+/// Combine three present values with a function.
+/// Any `None` makes `Ok None`; the first `Err` wins.
+public map3 : ('a -> 'b -> 'c -> 'd / 'e) -> Result (Option 'a) 'error -> Result (Option 'b) 'error -> Result (Option 'c) 'error -> Result (Option 'd) 'error / 'e
+let map3 f first second third =
+  match (first, second, third) with
+  | (Ok (Some a), Ok (Some b), Ok (Some c)) -> Ok (Some (f a b c))
+  | (Err error, _, _) -> Err error
+  | (_, Err error, _) -> Err error
+  | (_, _, Err error) -> Err error
+  | _ -> Ok None
+example: map3 (fun a b c -> a + b + c) (Ok (Some 1)) (Ok (Some 2)) (Ok (Some 3)) = Ok (Some 6)
+
+/// Pair two present values. Any `None` makes `Ok None`.
+public zip : Result (Option 'a) 'error -> Result (Option 'b) 'error -> Result (Option ('a * 'b)) 'error
+let zip first second = map2 (fun a b -> (a, b)) first second
+example: zip (Ok (Some 1)) (Ok (Some "a")) = Ok (Some (1, "a"))
+
+/// Pair the error sides the same way `Results.zipError` does,
+/// keeping the `Option` layer on the success side.
+public zipError : Result (Option 'a) 'error -> Result (Option 'a) 'error2 -> Result (Option 'a) ('error * 'error2)
+let zipError first second =
+  match (first, second) with
+  | (Err e1, Err e2) -> Err (e1, e2)
+  | (Ok value, _) -> Ok value
+  | (_, Ok value) -> Ok value
+example: zipError (Err "a") (Err "b") = Err ("a", "b")
+
+/// Turn any present value into `Some ()`, keeping the rest as it is.
+public ignore : Result (Option 'a) 'error -> Result (Option Unit) 'error
+let ignore result = map (fun _ -> ()) result
+example: ignore (Ok (Some 3)) = Ok (Some ())
+
+/// Lift a plain `Result` into the nested shape as a present value.
+public ofResult : Result 'a 'error -> Result (Option 'a) 'error
+let ofResult result = Results.map Some result
+example: ofResult (Ok 3) = Ok (Some 3)
+example: ofResult (Err "no") = Err "no"
+
+/// Lift an `Option` into the nested shape, never an error.
+public ofOption : Option 'a -> Result (Option 'a) 'error
+let ofOption option = Ok option
+example: ofOption (Some 3) = Ok (Some 3)
+example: ofOption None = Ok None

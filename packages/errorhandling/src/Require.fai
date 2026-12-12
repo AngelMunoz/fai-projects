@@ -1,0 +1,114 @@
+module Require
+
+/// Checks that turn a plain value into a `Result`, in the style
+/// of FsToolkit.ErrorHandling's `Req` module. Each check takes a
+/// ready error, and each has a `With` twin that computes the error
+/// only on failure. All of them work on `List` values where a
+/// collection is involved.
+/// Keep `value` when it passes `predicate`, else `Err error`.
+public filter : ('a -> Bool / 'e) -> 'error -> 'a -> Result 'a 'error / 'e
+let filter predicate error value = if predicate value then Ok value else Err error
+example: filter (fun x -> x > 0) "not positive" 3 = Ok 3
+example: filter (fun x -> x > 0) "not positive" 0 = Err "not positive"
+
+/// Keep `value` when it passes `predicate`, else a computed error.
+public filterWith : ('a -> Bool / 'e) -> ('a -> 'error / 'e) -> 'a -> Result 'a 'error / 'e
+let filterWith predicate errorWith value =
+  if predicate value then Ok value else Err (errorWith value)
+
+/// Succeed with `()` when `value` equals `other`, else `Err error`.
+public equalTo : 'a -> 'error -> 'a -> Result Unit 'error
+let equalTo other error value = if value = other then Ok () else Err error
+example: equalTo 3 "not three" 3 = Ok ()
+example: equalTo 3 "not three" 4 = Err "not three"
+
+/// Succeed with `()` when `value` equals `other`, else a computed error.
+public equalToWith : 'a -> ('a -> 'error / 'e) -> 'a -> Result Unit 'error / 'e
+let equalToWith other errorWith value = if value = other then Ok () else Err (errorWith value)
+
+/// Succeed with `()` when `value` is `true`, else `Err error`.
+public isTrue : 'error -> Bool -> Result Unit 'error
+let isTrue error value = equalTo true error value
+example: isTrue "not true" true = Ok ()
+example: isTrue "not true" false = Err "not true"
+
+/// Succeed with `()` when `value` is `true`, else a computed error.
+public isTrueWith : (Bool -> 'error / 'e) -> Bool -> Result Unit 'error / 'e
+let isTrueWith errorWith value = equalToWith true errorWith value
+
+/// Succeed with `()` when `value` is `false`, else `Err error`.
+public isFalse : 'error -> Bool -> Result Unit 'error
+let isFalse error value = equalTo false error value
+example: isFalse "not false" false = Ok ()
+
+/// Succeed with `()` when `value` is `false`, else a computed error.
+public isFalseWith : (Bool -> 'error / 'e) -> Bool -> Result Unit 'error / 'e
+let isFalseWith errorWith value = equalToWith false errorWith value
+
+/// Unwrap a `Some`, else `Err error`.
+public some : 'error -> Option 'a -> Result 'a 'error
+let some error option =
+  match option with
+  | Some value -> Ok value
+  | None -> Err error
+example: some "missing" (Some 3) = Ok 3
+example: some "missing" None = Err "missing"
+
+/// Unwrap a `Some`, else a computed error.
+public someWith : (Unit -> 'error / 'e) -> Option 'a -> Result 'a 'error / 'e
+let someWith errorWith option =
+  match option with
+  | Some value -> Ok value
+  | None -> Err (errorWith ())
+
+/// Succeed with `()` for `None`, else `Err error`.
+public none : 'error -> Option 'a -> Result Unit 'error
+let none error option =
+  match option with
+  | None -> Ok ()
+  | Some _ -> Err error
+example: none "present" None = Ok ()
+example: none "present" (Some 3) = Err "present"
+
+/// Succeed with `()` for `None`, else a computed error.
+public noneWith : (Unit -> 'error / 'e) -> Option 'a -> Result Unit 'error / 'e
+let noneWith errorWith option =
+  match option with
+  | None -> Ok ()
+  | Some _ -> Err (errorWith ())
+
+/// Succeed with `()` when the list is empty, else `Err error`.
+public empty : 'error -> List 'a -> Result Unit 'error
+let empty error values = if List.isEmpty values then Ok () else Err error
+example: empty "not empty" [] = Ok ()
+example: empty "not empty" [1] = Err "not empty"
+
+/// Succeed with `()` when the list is empty, else a computed error.
+public emptyWith : (Unit -> 'error / 'e) -> List 'a -> Result Unit 'error / 'e
+let emptyWith errorWith values = if List.isEmpty values then Ok () else Err (errorWith ())
+
+/// Succeed with `()` when the list has items, else `Err error`.
+public notEmpty : 'error -> List 'a -> Result Unit 'error
+let notEmpty error values = if List.isEmpty values then Err error else Ok ()
+example: notEmpty "empty" [1] = Ok ()
+example: notEmpty "empty" [] = Err "empty"
+
+/// Succeed with `()` when the list has items, else a computed error.
+public notEmptyWith : (Unit -> 'error / 'e) -> List 'a -> Result Unit 'error / 'e
+let notEmptyWith errorWith values = if List.isEmpty values then Err (errorWith ()) else Ok ()
+
+/// The first item of the list, else `Err error`.
+public head : 'error -> List 'a -> Result 'a 'error
+let head error values =
+  match values with
+  | first :: _ -> Ok first
+  | [] -> Err error
+example: head "empty" [3, 4] = Ok 3
+example: head "empty" [] = Err "empty"
+
+/// The first item of the list, else a computed error.
+public headWith : (Unit -> 'error / 'e) -> List 'a -> Result 'a 'error / 'e
+let headWith errorWith values =
+  match values with
+  | first :: _ -> Ok first
+  | [] -> Err (errorWith ())

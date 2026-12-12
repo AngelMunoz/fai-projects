@@ -15,6 +15,17 @@ path = "apps/sandbox"
 path = "apps/sandbox"
 
 [[packages]]
+id = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+version = "0.1.0"
+manifest-fingerprint = "blake3:321f46143d6be3c65bfd8e25dedc9b6b81357d1176dc200d91665f59bea146f9"
+
+[packages.logical]
+path = "packages/errorhandling"
+
+[packages.source]
+path = "packages/errorhandling"
+
+[[packages]]
 id = "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"
 version = "0.1.0"
 manifest-fingerprint = "blake3:321f46143d6be3c65bfd8e25dedc9b6b81357d1176dc200d91665f59bea146f9"
@@ -24,6 +35,17 @@ path = "packages/core"
 
 [packages.source]
 path = "packages/core"
+
+[[packages]]
+id = "p-c352aaee2bd3ca2de198f2a12f582426aa7fa09129dd7c62babdcf4379366f64"
+version = "0.1.0"
+manifest-fingerprint = "blake3:321f46143d6be3c65bfd8e25dedc9b6b81357d1176dc200d91665f59bea146f9"
+
+[packages.logical]
+path = "packages/platform"
+
+[packages.source]
+path = "packages/platform"
 
 [[graphs]]
 id = "g-8304c3ce54d9cb0e1d730de170c68f4f7276c7a4d4167eca8a916a05ba2fe565"
@@ -51,6 +73,28 @@ target = "aarch64-pc-windows-msvc"
 root-package = "p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"
 input-fingerprint = "blake3:c910bfd1ed8a6d6f7567684d84a38916b541ef096b2bb6f122ada18bc327e689"
 packages = ["p-7dd2b840abe5a1fd9fe9667e3d41586cf6e18dd10812e03f57fdafa63822f5cf"]
+edges = []
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs]]
+id = "g-c8a3483c1392b66b6f9e3560e91aed8eafcef75e52122d8d6a3f4f2fda290d37"
+root = "packages/errorhandling"
+target = "aarch64-pc-windows-msvc"
+root-package = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
+input-fingerprint = "blake3:6fd00b8f2487a706004a662777b8c0d0dd41036ab3fada1faa6a73a83d8a7b2f"
+packages = ["p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"]
+edges = []
+branches = []
+resolved-with = "0.1.0"
+
+[[graphs]]
+id = "g-09631620a5717d13ba5f5af1737b572b6406d23242b8c81a5779023e2aec4587"
+root = "packages/platform"
+target = "aarch64-pc-windows-msvc"
+root-package = "p-c352aaee2bd3ca2de198f2a12f582426aa7fa09129dd7c62babdcf4379366f64"
+input-fingerprint = "blake3:9202590cf60e9dc9956c50552c9d3cd5e6c2584f95018ecbc7388e4f0eed6cac"
+packages = ["p-c352aaee2bd3ca2de198f2a12f582426aa7fa09129dd7c62babdcf4379366f64"]
 edges = []
 branches = []
 resolved-with = "0.1.0"
