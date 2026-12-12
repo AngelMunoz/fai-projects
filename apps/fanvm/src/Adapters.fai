@@ -8,7 +8,7 @@ import http_client.HttpClient as HttpClient
 import platform.Platform as Platform
 import process.Process as Process
 
-let userAgent = "fanvm/0.1.0"
+let userAgent = "fanvm/0.1.1"
 
 let defaultMirror = "https://nodejs.org/dist"
 
@@ -66,15 +66,15 @@ public resolveConfig : { env : Env | _ } -> Platform.Runner 'e -> Result Capabil
 let resolveConfig host runner =
   Platform.detect host.env runner |> Results.mapError Domain.ConfigError |> Results.bind validatePlatform |> Results.bind (resolveConfigFor host)
 
-pumpStream : FileSystem -> Writer -> Stream Bytes { Concurrency, Net, Tls } -> Result Unit HttpClient.Error / { Concurrency, FileSystem, Net, Tls }
-let pumpStream fs writer stream =
+pumpStream : HttpClient.ResponseHead -> FileSystem -> Writer -> Stream Bytes { Concurrency, Net, Tls } -> Result Unit HttpClient.Error / { Concurrency, FileSystem, Net, Tls }
+let pumpStream head fs writer stream =
   match Stream.uncons stream with
-  | Err message -> Err (HttpClient.ConsumerFailure message)
+  | Err message -> Err (HttpClient.BodyRead head message)
   | Ok None -> Ok ()
   | Ok (Some (chunk, rest)) ->
     fs.writeChunk writer chunk |> Results.mapError (fun fsErr ->
       HttpClient.ConsumerFailure (FileSystem.errorToString fsErr)) |> Results.bind (fun _ ->
-      pumpStream fs writer rest)
+      pumpStream head fs writer rest)
 
 let scopeErrorToHttpError error =
   match error with
@@ -88,15 +88,24 @@ let scopeErrorToHttpError error =
 writeResponseToFile : { concurrency : Concurrency, fs : FileSystem | _ } -> Path -> HttpClient.Response (Stream Bytes { Concurrency, Net, Tls }) -> Result Unit HttpClient.Error / { Concurrency, FileSystem, Net, Tls }
 let writeResponseToFile host destination response =
   File.withWriter host FileSystem.Truncate destination (fun writer ->
-    pumpStream host.fs writer response.body) |> Results.mapError scopeErrorToHttpError
+    pumpStream response.head host.fs writer response.body) |> Results.mapError scopeErrorToHttpError
 
 let pathString path =
   Path.toString path |> Results.mapError (fun err -> Domain.StorageError (Path.errorToString err))
 
-// Workaround for upstream Fai 0.1.0 Windows runtime bug: `fai-runtime/src/reactor.rs`
-// `finish_connect` treats `peer_addr() == Ok(_)` as connect completion, which fires
-// early on Windows non-blocking sockets and fails the first send with WSAENOTCONN
-// (os error 10057). Remove this fallback once upstream Fai waits for socket writability.
+// Workaround for two upstream Fai 0.1.0 HTTPS bugs:
+// 1. Windows: `fai-runtime/src/reactor.rs:699` `finish_connect` treats `peer_addr() == Ok(_)`
+//    as connect completion before the non-blocking handshake finishes (WSAENOTCONN / os error 10057).
+// 2. All platforms: `std/networking/Http.fai:1021-1022` `tlsRecv` aborts with
+//    "TLS reader did not consume its bounded input" when rustls applies receive-buffer
+//    backpressure during large streaming downloads.
+// Remove this fallback once upstream Fai fixes both `finish_connect` and `tlsRecv`.
+let isUpstreamHttpBug err =
+  match err with
+  | HttpClient.Transport _ -> true
+  | HttpClient.BodyRead _ _ -> true
+  | _ -> false
+
 curlFetchText : Platform.Runner 'e -> String -> Result String Domain.Error / 'e
 let curlFetchText runner url =
   runner.run "curl" ["-fsSL", "-A", userAgent, url] |> Results.mapError Domain.NetworkError
@@ -118,9 +127,10 @@ let downloadArchiveWith host client url destination =
   let req = HttpClient.get url |> HttpClient.header "User-Agent" userAgent |> HttpClient.expectBytes
   HttpClient.withResponse client (writeResponseToFile host destination) req |> Results.teeError (fun _ ->
     Results.ignoreError (host.fs.removeFile destination)) |> Results.eitherBind Ok (fun err ->
-    match err with
-    | HttpClient.Transport _ -> curlDownloadFile (processRunner host) url destination
-    | other -> Err (Domain.NetworkError (HttpClient.errorToString other)))
+    if isUpstreamHttpBug err then
+      curlDownloadFile (processRunner host) url destination
+    else
+      Err (Domain.NetworkError (HttpClient.errorToString err)))
 
 fetchIndexWith : { concurrency : Concurrency, process : ProcessHost.Process | _ } -> HttpClient.Client -> Capabilities.Config -> Unit -> Result String Domain.Error / { Clock, Concurrency, Net, ProcessHost.Process, Tls }
 let fetchIndexWith host client config _ =
@@ -128,9 +138,10 @@ let fetchIndexWith host client config _ =
   let req = HttpClient.get url |> HttpClient.header "User-Agent" userAgent |> HttpClient.expectText
   HttpClient.send client req |> Results.eitherBind (fun response ->
     Ok response.body) (fun err ->
-    match err with
-    | HttpClient.Transport _ -> curlFetchText (processRunner host) url
-    | other -> Err (Domain.NetworkError (HttpClient.errorToString other)))
+    if isUpstreamHttpBug err then
+      curlFetchText (processRunner host) url
+    else
+      Err (Domain.NetworkError (HttpClient.errorToString err)))
 
 /// Build the HTTP-backed `Registry` capability using a scoped `HttpClient.Client`.
 public httpRegistry : { concurrency : Concurrency, fs : FileSystem, process : ProcessHost.Process | _ } -> HttpClient.Client -> Capabilities.Config -> Capabilities.Registry { Clock, Concurrency, FileSystem, Net, ProcessHost.Process, Tls }

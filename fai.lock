@@ -15,6 +15,17 @@ path = "apps/sandbox"
 path = "apps/sandbox"
 
 [[packages]]
+id = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
+version = "0.1.1"
+manifest-fingerprint = "blake3:a2b9e1a06c7bbe4bbbdde21a8dcf958ba075383bae36d121ed01ceabfc9435e4"
+
+[packages.logical]
+path = "apps/fanvm"
+
+[packages.source]
+path = "apps/fanvm"
+
+[[packages]]
 id = "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e"
 version = "0.1.0"
 manifest-fingerprint = "blake3:e456b4dbe2e4dd22e053f47a6dd412447a94743eb5596b127adcb43f40ce5243"
@@ -29,17 +40,6 @@ subdir = "packages/encoding"
 git = "https://github.com/krzysztof-cieslak/fai.git"
 subdir = "packages/encoding"
 rev = "sha1:ca5b9c863b89aaf75aa947240700f12e8cab29ca"
-
-[[packages]]
-id = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
-version = "0.1.0"
-manifest-fingerprint = "blake3:1a33a1ee262e5b0cb260d20514befdd5d9f01d9d5646d286bd2b9e13bd4f53e5"
-
-[packages.logical]
-path = "apps/fanvm"
-
-[packages.source]
-path = "apps/fanvm"
 
 [[packages]]
 id = "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29"
@@ -213,11 +213,11 @@ rev = "sha1:ca5b9c863b89aaf75aa947240700f12e8cab29ca"
 id = "g-3254899c26635aff4424dc3b018243c027d5e3039b7e7b4c089e5aedfe03fd87"
 root = "apps/fanvm"
 target = "aarch64-apple-darwin"
-root-package = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
-input-fingerprint = "blake3:10548f0bff1190ff8c6fbd021ff45c84dccd0f2fe0f1c9c3b4e1cba61509ae0c"
+root-package = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
+input-fingerprint = "blake3:d0e85cf6b1057db0203992148082e5934d00eb165f892bc0806871bf43aa0ba6"
 packages = [
+    "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d",
     "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
-    "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5",
     "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29",
     "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
     "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
@@ -232,37 +232,37 @@ branches = []
 resolved-with = "0.1.0"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "cli"
 kind = "normal"
 to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "errorhandling"
 kind = "normal"
 to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "http_client"
 kind = "normal"
 to = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "json"
 kind = "normal"
 to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "platform"
 kind = "normal"
 to = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "process"
 kind = "normal"
 to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
@@ -301,11 +301,11 @@ to = "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29"
 id = "g-16058f370e40c7976eb3516391fbebce610bcdf302305ad848fd49a5d63c90b9"
 root = "apps/fanvm"
 target = "aarch64-pc-windows-msvc"
-root-package = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
-input-fingerprint = "blake3:a0aba781213322675348424d01d0e0783f745f45264360dadde3a4059c77c82b"
+root-package = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
+input-fingerprint = "blake3:ade107e64edf7b7e79c731e22a26296bf865a0377af8a34642e0ddadc46613b8"
 packages = [
+    "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d",
     "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
-    "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5",
     "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29",
     "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
     "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
@@ -320,37 +320,37 @@ branches = []
 resolved-with = "0.1.0"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "cli"
 kind = "normal"
 to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "errorhandling"
 kind = "normal"
 to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "http_client"
 kind = "normal"
 to = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "json"
 kind = "normal"
 to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "platform"
 kind = "normal"
 to = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "process"
 kind = "normal"
 to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
@@ -389,11 +389,11 @@ to = "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29"
 id = "g-9a26f1b392f2c0e612e330450acd24b9461f5bfc721c7641963ad5e0003356f7"
 root = "apps/fanvm"
 target = "aarch64-unknown-linux-gnu"
-root-package = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
-input-fingerprint = "blake3:97aa9b0f77b353bfd79db4c2a3899d6d3230eba268a236bbf28f3cc3a37d2571"
+root-package = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
+input-fingerprint = "blake3:989944502f7b57063cfcfac33d8065c5a9f4e6dee05ace2d3cdc5c326172aa09"
 packages = [
+    "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d",
     "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
-    "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5",
     "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29",
     "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
     "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
@@ -408,37 +408,37 @@ branches = []
 resolved-with = "0.1.0"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "cli"
 kind = "normal"
 to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "errorhandling"
 kind = "normal"
 to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "http_client"
 kind = "normal"
 to = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "json"
 kind = "normal"
 to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "platform"
 kind = "normal"
 to = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "process"
 kind = "normal"
 to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
@@ -477,11 +477,11 @@ to = "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29"
 id = "g-016eec0e391aedf6429686ab5ff2ba16e22c9aa73eed19f30f6538837e39091c"
 root = "apps/fanvm"
 target = "x86_64-apple-darwin"
-root-package = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
-input-fingerprint = "blake3:0abffc887c65e670e2886571d8d7dcd66046e81ca467225ea92c1043fa7132de"
+root-package = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
+input-fingerprint = "blake3:93644582cad72a14da020ef1ea3772b071b099d429ac713c537a9e4a929242d8"
 packages = [
+    "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d",
     "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
-    "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5",
     "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29",
     "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
     "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
@@ -496,37 +496,37 @@ branches = []
 resolved-with = "0.1.0"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "cli"
 kind = "normal"
 to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "errorhandling"
 kind = "normal"
 to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "http_client"
 kind = "normal"
 to = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "json"
 kind = "normal"
 to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "platform"
 kind = "normal"
 to = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "process"
 kind = "normal"
 to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
@@ -565,11 +565,11 @@ to = "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29"
 id = "g-38db877e83fb7bc0cea9c783746a54adb96b4a90514802ec305bd5c3e5c5b642"
 root = "apps/fanvm"
 target = "x86_64-pc-windows-msvc"
-root-package = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
-input-fingerprint = "blake3:2601142e27041ab84a665f14e5b56b81f398b98c4756e79633c248da2b4ee297"
+root-package = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
+input-fingerprint = "blake3:6f2e5fbde9e6c2550aab7f96eb74b3aeb9b17987f0c0be58f4b1d8a782fcaad3"
 packages = [
+    "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d",
     "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
-    "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5",
     "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29",
     "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
     "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
@@ -584,37 +584,37 @@ branches = []
 resolved-with = "0.1.0"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "cli"
 kind = "normal"
 to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "errorhandling"
 kind = "normal"
 to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "http_client"
 kind = "normal"
 to = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "json"
 kind = "normal"
 to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "platform"
 kind = "normal"
 to = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "process"
 kind = "normal"
 to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"
@@ -653,11 +653,11 @@ to = "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29"
 id = "g-ec95d786d6bb1d5cd87d72f142d9406051da206590fdd10aa07e883e7e891007"
 root = "apps/fanvm"
 target = "x86_64-unknown-linux-gnu"
-root-package = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
-input-fingerprint = "blake3:1e22a76962d81c60bd78e65a051daec294800b6b9ea77527126b434fb8169eb7"
+root-package = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
+input-fingerprint = "blake3:f30c8a1eb7a47b9a861dd79f19c56c44c67cfbd01001cf8670dad99c9110dd28"
 packages = [
+    "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d",
     "p-33bb7179345c995c59056eea64293dbad8d5903db0e92cbd68934ac2c581187e",
-    "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5",
     "p-52ab89c10ae1776761c54fa5742403fc74a70b7cd978e9bf5d99e057f2c7bf29",
     "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5",
     "p-803e8b6698b48b65b108b0c29e0de1b23ffd752e8700239afb92ad529ce3a2be",
@@ -672,37 +672,37 @@ branches = []
 resolved-with = "0.1.0"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "cli"
 kind = "normal"
 to = "p-e5bdc1f90cdf2ed8a353e034d3c9c5c5aa72b3384df37cb4237f53fad9b63603"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "errorhandling"
 kind = "normal"
 to = "p-610bc22fb15a6bad2dd3c47f7196239b7b3ea3b218f0a5ca70887c0ebde8cee5"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "http_client"
 kind = "normal"
 to = "p-e8a73d4be05d729533e4f481dde12b768cf897d660fcf97ac66b845fb5e6b93f"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "json"
 kind = "normal"
 to = "p-b16aebf5702ff60e4b5bcd095df93c67ff1a801f5dc7753124a7159ec707ab7c"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "platform"
 kind = "normal"
 to = "p-95c05a74c0cd8cb8158de4aec14b82eb89df00f5cfc630b293239d78c969660d"
 
 [[graphs.edges]]
-from = "p-36a233e61b7fb994378af8b983ffe6be3948be72e2764e0656b0132e4c4227c5"
+from = "p-26d335f6732d811b7a7b44e9c196531003a03dc34e302c92f4a44b3ef396b39d"
 alias = "process"
 kind = "normal"
 to = "p-cc0f0d7c23c30af96cf8f36bb9b671c0f157b2a586053eaf92c30fb7eb965fdb"

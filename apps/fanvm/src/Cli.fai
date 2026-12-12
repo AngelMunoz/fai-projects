@@ -59,7 +59,7 @@ let listParser =
 public program : Args.Program Commands.Action
 let program =
   let info =
-    Args.described "fanvm" "A Node.js version manager written in Fai" |> Args.version "fanvm 0.1.0"
+    Args.described "fanvm" "A Node.js version manager written in Fai" |> Args.version "fanvm 0.1.1"
   Args.program info (Args.commands [
     Args.command "install" "Install a Node.js version (defaults to latest LTS)" installParser,
     Args.command "use" "Activate an installed Node.js version" useParser,
