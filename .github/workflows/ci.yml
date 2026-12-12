@@ -59,8 +59,8 @@ jobs:
       - name: Build and smoke-test fanvm native binary
         shell: bash
         run: |
-          mkdir -p dist
-          fai build -p fanvm --release --locked --no-daemon --out dist/fanvm
-          chmod +x dist/fanvm
-          ./dist/fanvm --version
-          ./dist/fanvm --help
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          fai build -p fanvm --release --locked --no-daemon --out "$GITHUB_WORKSPACE/dist/fanvm"
+          chmod +x "$GITHUB_WORKSPACE/dist/fanvm"
+          "$GITHUB_WORKSPACE/dist/fanvm" --version
+          "$GITHUB_WORKSPACE/dist/fanvm" --help
